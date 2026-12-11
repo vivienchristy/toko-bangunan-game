@@ -1,0 +1,167 @@
+[
+  {
+    "id": "pipa-bocor",
+    "customer": "Pak Darto",
+    "avatar": "darto",
+    "request": "Mau sambung pipa air yang bocor, pipanya setengah inci.",
+    "plainRequest": "Pipa ½ inci saya retak. Bagian yang retak mau saya potong, lalu dua ujungnya disambung lagi.",
+    "slots": [
+      {
+        "accept": [
+          "sok-1/2"
+        ],
+        "qty": 1,
+        "qtyMax": 2
+      }
+    ],
+    "forgotten": [
+      "lem"
+    ],
+    "lines": {
+      "happy": "Mantap, pas! Lemnya juga sekalian, makasih ya.",
+      "okay": "Hmm, bisa lah ini.",
+      "annoyed": "Lho, bukan ini yang saya maksud..."
+    },
+    "verified": false
+  },
+  {
+    "id": "ganti-kran",
+    "customer": "Bu Sri",
+    "avatar": "sri",
+    "request": "Kran ½ di taman patah, mau ganti. Sekalian yang drat dalam ya.",
+    "plainRequest": "Saya butuh kran air ½ inci yang baru, plus sambungan berulir dalam supaya kran bisa dipasang ke pipa.",
+    "slots": [
+      {
+        "accept": [
+          "kran-1/2"
+        ],
+        "qty": 1
+      },
+      {
+        "accept": [
+          "sdd-1/2"
+        ],
+        "qty": 1
+      }
+    ],
+    "forgotten": [
+      "seal",
+      "lem"
+    ],
+    "lines": {
+      "happy": "Nah ini dia. Seal tape-nya untung diingetin!",
+      "okay": "Ya sudah, nanti kalau kurang saya balik lagi.",
+      "annoyed": "Aduh, salah ini Dek."
+    },
+    "verified": false
+  },
+  {
+    "id": "belok-kamar-mandi",
+    "customer": "Mas Joko",
+    "avatar": "joko",
+    "request": "Pipa tiga perempat mau dibelokin ke kamar mandi, dua kali belok.",
+    "plainRequest": "Pipa ¾ inci saya harus belok 90 derajat dua kali.",
+    "slots": [
+      {
+        "accept": [
+          "knee-3/4"
+        ],
+        "qty": 2
+      }
+    ],
+    "forgotten": [
+      "lem"
+    ],
+    "lines": {
+      "happy": "Sip, langsung bisa kerja.",
+      "okay": "Oke, kurang sedikit tapi gapapa.",
+      "annoyed": "Ukurannya beda, Mas..."
+    },
+    "verified": false
+  },
+  {
+    "id": "cabang-mesin-cuci",
+    "customer": "Bu Ani",
+    "avatar": "ani",
+    "request": "Mau bikin cabang dari pipa ½ buat mesin cuci.",
+    "plainRequest": "Pipa ½ inci saya mau dibuat bercabang dua. Cabang yang baru untuk kran mesin cuci.",
+    "slots": [
+      {
+        "accept": [
+          "tee-1/2"
+        ],
+        "qty": 1
+      },
+      {
+        "accept": [
+          "kran-1/2"
+        ],
+        "qty": 1
+      }
+    ],
+    "forgotten": [
+      "lem",
+      "seal"
+    ],
+    "lines": {
+      "happy": "Wah lengkap, makasih banyak!",
+      "okay": "Lumayan, nanti saya cari sisanya.",
+      "annoyed": "Kok gini? Saya kan mau bikin cabang."
+    },
+    "verified": false
+  },
+  {
+    "id": "stop-kran",
+    "customer": "Pak Budi",
+    "avatar": "budi",
+    "request": "Mau pasang stop kran di pipa setengah, biar bisa matiin air kalau bocor.",
+    "plainRequest": "Saya butuh stop kran ukuran ½ inci untuk dipasang di pipa.",
+    "slots": [
+      {
+        "accept": [
+          "stopkran-1/2"
+        ],
+        "qty": 1
+      }
+    ],
+    "forgotten": [
+      "lem"
+    ],
+    "lines": {
+      "happy": "Pas! Sekarang aman kalau bocor.",
+      "okay": "Oke, cukup.",
+      "annoyed": "Bukan kran biasa, stop kran!"
+    },
+    "verified": false
+  },
+  {
+    "id": "pipa-lonjor",
+    "customer": "Bang Udin",
+    "avatar": "udin",
+    "request": "Pipa tiga perempat, tiga lonjor ya. Sama sambungannya dua.",
+    "plainRequest": "Saya butuh 3 batang pipa ¾ inci dan 2 sambungan lurus ukuran ¾.",
+    "slots": [
+      {
+        "accept": [
+          "pipa-3/4"
+        ],
+        "qty": 3
+      },
+      {
+        "accept": [
+          "sok-3/4"
+        ],
+        "qty": 2
+      }
+    ],
+    "forgotten": [
+      "lem"
+    ],
+    "lines": {
+      "happy": "Cepet juga, mantap!",
+      "okay": "Hmm, jumlahnya agak meleset.",
+      "annoyed": "Lho, ukurannya salah semua."
+    },
+    "verified": false
+  }
+]

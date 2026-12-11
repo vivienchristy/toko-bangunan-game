@@ -1,0 +1,16 @@
+[
+  { "id": "pipa-1/2", "name": "Pipa PVC ½\"", "hint": "1 batang = 4 meter", "verified": false },
+  { "id": "pipa-3/4", "name": "Pipa PVC ¾\"", "hint": "1 batang = 4 meter", "verified": false },
+  { "id": "sok-1/2", "name": "Sok ½\"", "hint": "Menyambung 2 pipa lurus", "verified": false },
+  { "id": "sok-3/4", "name": "Sok ¾\"", "hint": "Menyambung 2 pipa lurus", "verified": false },
+  { "id": "knee-1/2", "name": "Knee ½\"", "hint": "Belokan 90°", "verified": false },
+  { "id": "knee-3/4", "name": "Knee ¾\"", "hint": "Belokan 90°", "verified": false },
+  { "id": "tee-1/2", "name": "Tee ½\"", "hint": "Cabang jadi dua", "verified": false },
+  { "id": "sdd-1/2", "name": "Sok drat dalam ½\"", "hint": "Ulir di dalam, untuk pasang kran", "verified": false },
+  { "id": "sdl-1/2", "name": "Sok drat luar ½\"", "hint": "Ulir di luar", "verified": false },
+  { "id": "dop-1/2", "name": "Dop ½\"", "hint": "Penutup ujung pipa", "verified": false },
+  { "id": "kran-1/2", "name": "Kran tembok ½\"", "hint": "Kran air biasa", "verified": false },
+  { "id": "stopkran-1/2", "name": "Stop kran ½\"", "hint": "Mematikan aliran air", "verified": false },
+  { "id": "lem", "name": "Lem pipa", "hint": "Untuk sambungan PVC", "verified": false },
+  { "id": "seal", "name": "Seal tape", "hint": "Dililit di ulir", "verified": false }
+]
