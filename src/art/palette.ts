@@ -47,6 +47,8 @@ export const PALETTE: Record<string, string> = {
   // wall
   W: "#efe3cc",
   V: "#dccbad",
+  // sand (pairs with z and c for a sand ramp)
+  x: "#efd9a6",
 };
 
 export const RAMP = {
@@ -56,4 +58,5 @@ export const RAMP = {
   red: ["f", "r", "R"],
   orange: ["u", "o", "O"],
   gold: ["y", "y", "Y"],
+  sand: ["x", "z", "c"],
 } as const;

@@ -7,6 +7,7 @@ Read this before drawing any asset or writing any animation.
 Every visual is pixel art drawn in code with the engine in `src/art/pixel.ts`. No image files.
 
 - **Palette:** only the single-letter keys in `src/art/palette.ts`. Add a colour there first; never use raw hex in a sprite.
+  - Added for item sprites: `x` sand `#efd9a6` (light step of the `sand` ramp `x`, `z`, `c`; used for pasir).
 - **Sizes:** items 16×16, customer busts 32×32, icons 8–12px, tiles 16×16 (planks and shutters 16×8).
 - **Scale:** whole numbers only (items ×3 on the shelf, ×2 in the basket; customers ×4 in the scene). Never a fractional scale.
 - **Outline:** draw fills only, then call `outline()` for the 1px `k` ink border. Tiles have no outline so they repeat seamlessly.

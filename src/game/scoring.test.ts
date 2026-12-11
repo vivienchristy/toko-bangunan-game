@@ -14,7 +14,6 @@ const kran: Scenario = {
   ],
   forgotten: ["seal", "lem"],
   lines: { happy: "", okay: "", annoyed: "" },
-  verified: false,
 };
 
 const fast = { seconds: 10, usedHint: false };

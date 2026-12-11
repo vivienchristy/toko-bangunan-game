@@ -8,7 +8,7 @@ import { PauseMenu } from "../components/PauseMenu";
 import { ResultPanel } from "../components/ResultPanel";
 import { Scene } from "../components/Scene";
 import { Shelf } from "../components/Shelf";
-import { scenarioById, type Action, type GameState } from "../game/state";
+import type { Action, GameState } from "../game/state";
 import { DUR, EASE } from "../motion/tokens";
 
 type Point = { x: number; y: number };
@@ -30,7 +30,7 @@ type Props = {
 };
 
 export function Store({ state, dispatch, day, onRestart }: Props) {
-  const scenario = scenarioById(state.queue[state.index]);
+  const scenario = state.queue[state.index];
   const result = state.phase === "result" ? state.results[state.results.length - 1] : null;
   const score = state.results.reduce((s, r) => s + r.total, 0);
 

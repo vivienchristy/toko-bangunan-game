@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { buildDay } from "./orders";
 import { emptyStats, fromSavedDay, parseStats, recordDay, toSavedDay } from "./save";
-import { initialState, reducer, SCENARIOS, type GameState } from "./state";
+import { initialState, reducer, TEMPLATES, type GameState } from "./state";
 import type { ScoreResult } from "./types";
 
-const ids = SCENARIOS.map((s) => s.id);
+const ids = buildDay(TEMPLATES, () => 0.42);
 const T0 = 1_000_000;
 
 function startDay(): GameState {
@@ -74,8 +75,11 @@ describe("saving the day", () => {
     const good = toSavedDay(startDay(), T0)!;
     expect(fromSavedDay(null, T0)).toBeNull();
     expect(fromSavedDay("nonsense", T0)).toBeNull();
-    expect(fromSavedDay({ ...good, v: 2 }, T0)).toBeNull();
-    expect(fromSavedDay({ ...good, queue: ["deleted-scenario"] }, T0)).toBeNull();
+    expect(fromSavedDay({ ...good, v: 3 }, T0)).toBeNull(); // unknown newer format
+    expect(fromSavedDay({ ...good, v: 1 }, T0)).toBeNull(); // old format
+    expect(fromSavedDay({ ...good, queue: [{ ...ids[0], id: "deleted-request" }] }, T0)).toBeNull();
+    const badSlot = { ...ids[0], slots: [{ accept: ["deleted-item"], qty: 1 }] };
+    expect(fromSavedDay({ ...good, queue: [badSlot] }, T0)).toBeNull();
     expect(fromSavedDay({ ...good, basket: { "deleted-item": 1 } }, T0)).toBeNull();
     expect(fromSavedDay({ ...good, index: 99 }, T0)).toBeNull();
     expect(fromSavedDay({ ...good, results: [result(10)] }, T0)).toBeNull(); // results don't match index
@@ -89,6 +93,11 @@ describe("stats", () => {
     const r = recordDay(emptyStats, 42, day);
     expect(r.stats).toMatchObject({ bestScore: 40, daysPlayed: 1, customersServed: 2, happyCustomers: 1 });
     expect(r.newBest).toBe(true);
+  });
+
+  it("remembers the day's requests for tomorrow", () => {
+    const r = recordDay(emptyStats, 42, day, ["cat-kamar", "rak-dinding"]);
+    expect(r.stats.lastRequests).toEqual(["cat-kamar", "rak-dinding"]);
   });
 
   it("never counts the same day twice", () => {

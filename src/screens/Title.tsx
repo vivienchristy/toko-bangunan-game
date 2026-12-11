@@ -8,7 +8,7 @@ import { dayPreview, type Stats } from "../game/save";
 import type { GameState } from "../game/state";
 import { DUR, EASE } from "../motion/tokens";
 
-const DISPLAY = ["pipa-3/4", "knee-1/2", "kran-1/2", "lem", "seal"];
+const DISPLAY = ["semen", "cat-tembok", "kran-1/2", "lampu", "kuas"];
 
 type Props = {
   savedDay: GameState | null;

@@ -13,13 +13,13 @@
  */
 import itemsData from "../data/items.json";
 import scenariosData from "../data/scenarios.json";
+import { buildDay } from "./orders";
 import { scoreOrder } from "./scoring";
-import type { Basket, Item, Scenario, ScoreResult } from "./types";
+import type { Basket, Item, Scenario, ScenarioTemplate, ScoreResult } from "./types";
 
 export const ITEMS = itemsData as Item[];
-export const SCENARIOS = scenariosData as unknown as Scenario[];
+export const TEMPLATES = scenariosData as unknown as ScenarioTemplate[];
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id)!;
-export const scenarioById = (id: string) => SCENARIOS.find((s) => s.id === id)!;
 
 export type Phase = "title" | "serving" | "result" | "summary";
 
@@ -27,8 +27,8 @@ export type GameState = {
   phase: Phase;
   /** Identifies one play-through of a day (the time it started), so records count it once. */
   dayId: number;
-  /** Scenario ids in the order they are played this run. */
-  queue: string[];
+  /** Today's customers, in order, built from templates at the start of the day. */
+  queue: Scenario[];
   index: number;
   basket: Basket;
   usedHint: boolean;
@@ -40,7 +40,7 @@ export type GameState = {
 };
 
 export type Action =
-  | { type: "START"; queue: string[]; now: number }
+  | { type: "START"; queue: Scenario[]; now: number }
   | { type: "LOAD"; state: GameState }
   | { type: "ADD"; itemId: string }
   | { type: "REMOVE"; itemId: string }
@@ -102,7 +102,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case "SUBMIT": {
       if (!playable(state) || Object.keys(state.basket).length === 0) return state;
-      const scenario = scenarioById(state.queue[state.index]);
+      const scenario = state.queue[state.index];
       const result = scoreOrder(scenario, state.basket, {
         seconds: (action.now - state.startedAt) / 1000,
         usedHint: state.usedHint,
@@ -135,11 +135,5 @@ export function reducer(state: GameState, action: Action): GameState {
   }
 }
 
-export function shuffledScenarioIds(): string[] {
-  const ids = SCENARIOS.map((s) => s.id);
-  for (let i = ids.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-  }
-  return ids;
-}
+/** A fresh day of customers, avoiding yesterday's requests where possible. */
+export const newDay = (yesterday: string[] = []) => buildDay(TEMPLATES, Math.random, yesterday);

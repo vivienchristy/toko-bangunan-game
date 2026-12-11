@@ -1,167 +1,369 @@
 [
   {
     "id": "pipa-bocor",
-    "customer": "Pak Darto",
-    "avatar": "darto",
-    "request": "Mau sambung pipa air yang bocor, pipanya setengah inci.",
-    "plainRequest": "Pipa ½ inci saya retak. Bagian yang retak mau saya potong, lalu dua ujungnya disambung lagi.",
-    "slots": [
-      {
-        "accept": [
-          "sok-1/2"
-        ],
-        "qty": 1,
-        "qtyMax": 2
-      }
+    "category": "pipa",
+    "requests": [
+      "Mau sambung pipa air yang bocor, pipanya setengah inci.",
+      "Pipa ½ di dapur bocor, mau dipotong terus disambung lagi.",
+      "Ada pipa setengah inci retak nih, butuh sambungannya."
     ],
-    "forgotten": [
-      "lem"
-    ],
-    "lines": {
-      "happy": "Mantap, pas! Lemnya juga sekalian, makasih ya.",
-      "okay": "Hmm, bisa lah ini.",
-      "annoyed": "Lho, bukan ini yang saya maksud..."
-    },
-    "verified": false
+    "plain": "Pipa ½ inci saya retak. Bagian yang retak mau dipotong, lalu dua ujungnya disambung lurus lagi.",
+    "slots": [{ "accept": ["sok-1/2"], "qty": 1, "extra": 1 }],
+    "forgotten": ["lem"],
+    "happy": "Mantap, pas! Makasih ya."
   },
   {
     "id": "ganti-kran",
-    "customer": "Bu Sri",
-    "avatar": "sri",
-    "request": "Kran ½ di taman patah, mau ganti. Sekalian yang drat dalam ya.",
-    "plainRequest": "Saya butuh kran air ½ inci yang baru, plus sambungan berulir dalam supaya kran bisa dipasang ke pipa.",
+    "category": "pipa",
+    "requests": [
+      "Kran ½ di taman patah, mau ganti. Sekalian yang drat dalam ya.",
+      "Kran air saya rusak, yang setengah inci. Sama sok drat dalamnya satu."
+    ],
+    "plain": "Saya butuh kran air ½ inci yang baru, plus sambungan berulir dalam supaya kran bisa dipasang ke pipa.",
     "slots": [
-      {
-        "accept": [
-          "kran-1/2"
-        ],
-        "qty": 1
-      },
-      {
-        "accept": [
-          "sdd-1/2"
-        ],
-        "qty": 1
-      }
+      { "accept": ["kran-1/2"], "qty": 1 },
+      { "accept": ["sdd-1/2"], "qty": 1 }
     ],
-    "forgotten": [
-      "seal",
-      "lem"
-    ],
-    "lines": {
-      "happy": "Nah ini dia. Seal tape-nya untung diingetin!",
-      "okay": "Ya sudah, nanti kalau kurang saya balik lagi.",
-      "annoyed": "Aduh, salah ini Dek."
-    },
-    "verified": false
+    "forgotten": ["seal", "lem"],
+    "happy": "Nah ini dia, lengkap!"
   },
   {
     "id": "belok-kamar-mandi",
-    "customer": "Mas Joko",
-    "avatar": "joko",
-    "request": "Pipa tiga perempat mau dibelokin ke kamar mandi, dua kali belok.",
-    "plainRequest": "Pipa ¾ inci saya harus belok 90 derajat dua kali.",
-    "slots": [
-      {
-        "accept": [
-          "knee-3/4"
-        ],
-        "qty": 2
-      }
+    "category": "pipa",
+    "vars": { "n": [2, 3, 4] },
+    "requests": [
+      "Pipa tiga perempat mau dibelokin ke kamar mandi, {n.w} kali belok.",
+      "Butuh belokan buat pipa ¾, {n} biji ya.",
+      "Jalur pipa ¾ saya harus muter tembok, belok {n.w} kali."
     ],
-    "forgotten": [
-      "lem"
-    ],
-    "lines": {
-      "happy": "Sip, langsung bisa kerja.",
-      "okay": "Oke, kurang sedikit tapi gapapa.",
-      "annoyed": "Ukurannya beda, Mas..."
-    },
-    "verified": false
+    "plain": "Pipa ¾ inci saya harus belok 90 derajat sebanyak {n} kali.",
+    "slots": [{ "accept": ["knee-3/4"], "qty": "n" }],
+    "forgotten": ["lem"]
   },
   {
     "id": "cabang-mesin-cuci",
-    "customer": "Bu Ani",
-    "avatar": "ani",
-    "request": "Mau bikin cabang dari pipa ½ buat mesin cuci.",
-    "plainRequest": "Pipa ½ inci saya mau dibuat bercabang dua. Cabang yang baru untuk kran mesin cuci.",
+    "category": "pipa",
+    "requests": [
+      "Mau bikin cabang dari pipa ½ buat mesin cuci.",
+      "Pipa ½ mau dicabang buat kran baru di belakang rumah."
+    ],
+    "plain": "Pipa ½ inci saya mau dibuat bercabang dua. Cabang yang baru untuk kran.",
     "slots": [
-      {
-        "accept": [
-          "tee-1/2"
-        ],
-        "qty": 1
-      },
-      {
-        "accept": [
-          "kran-1/2"
-        ],
-        "qty": 1
-      }
+      { "accept": ["tee-1/2"], "qty": 1 },
+      { "accept": ["kran-1/2"], "qty": 1 }
     ],
-    "forgotten": [
-      "lem",
-      "seal"
-    ],
-    "lines": {
-      "happy": "Wah lengkap, makasih banyak!",
-      "okay": "Lumayan, nanti saya cari sisanya.",
-      "annoyed": "Kok gini? Saya kan mau bikin cabang."
-    },
-    "verified": false
+    "forgotten": ["lem", "seal"]
   },
   {
     "id": "stop-kran",
-    "customer": "Pak Budi",
-    "avatar": "budi",
-    "request": "Mau pasang stop kran di pipa setengah, biar bisa matiin air kalau bocor.",
-    "plainRequest": "Saya butuh stop kran ukuran ½ inci untuk dipasang di pipa.",
-    "slots": [
-      {
-        "accept": [
-          "stopkran-1/2"
-        ],
-        "qty": 1
-      }
+    "category": "pipa",
+    "requests": [
+      "Mau pasang stop kran di pipa setengah, biar bisa matiin air kalau bocor.",
+      "Air di rumah nggak bisa dimatiin dari dalam. Mau pasang stop kran ½."
     ],
-    "forgotten": [
-      "lem"
-    ],
-    "lines": {
-      "happy": "Pas! Sekarang aman kalau bocor.",
-      "okay": "Oke, cukup.",
-      "annoyed": "Bukan kran biasa, stop kran!"
-    },
-    "verified": false
+    "plain": "Saya butuh stop kran ukuran ½ inci untuk dipasang di pipa.",
+    "slots": [{ "accept": ["stopkran-1/2"], "qty": 1 }],
+    "forgotten": ["lem"],
+    "happy": "Pas! Sekarang aman kalau bocor."
   },
   {
     "id": "pipa-lonjor",
-    "customer": "Bang Udin",
-    "avatar": "udin",
-    "request": "Pipa tiga perempat, tiga lonjor ya. Sama sambungannya dua.",
-    "plainRequest": "Saya butuh 3 batang pipa ¾ inci dan 2 sambungan lurus ukuran ¾.",
+    "category": "pipa",
+    "who": ["udin", "joko", "budi"],
+    "vars": { "n": [2, 3, 4, 5], "m": [1, 2, 3] },
+    "requests": [
+      "Pipa tiga perempat, {n.w} lonjor ya. Sama sambungannya {m.w}.",
+      "Minta pipa ¾ {n} batang, sok-nya {m}.",
+      "Buat proyek nih: pipa ¾ {n.w} batang, sok lurus {m.w}."
+    ],
+    "plain": "Saya butuh {n} batang pipa ¾ inci dan {m} sambungan lurus ukuran ¾.",
     "slots": [
-      {
-        "accept": [
-          "pipa-3/4"
-        ],
-        "qty": 3
-      },
-      {
-        "accept": [
-          "sok-3/4"
-        ],
-        "qty": 2
-      }
+      { "accept": ["pipa-3/4"], "qty": "n" },
+      { "accept": ["sok-3/4"], "qty": "m" }
     ],
-    "forgotten": [
-      "lem"
+    "forgotten": ["lem"]
+  },
+  {
+    "id": "tutup-ujung",
+    "category": "pipa",
+    "vars": { "n": [1, 2] },
+    "requests": [
+      "Ujung pipa setengah inci mau ditutup, butuh {n.w}.",
+      "Ada pipa ½ yang udah nggak dipakai, mau ditutup ujungnya. {n} ya."
     ],
-    "lines": {
-      "happy": "Cepet juga, mantap!",
-      "okay": "Hmm, jumlahnya agak meleset.",
-      "annoyed": "Lho, ukurannya salah semua."
-    },
-    "verified": false
+    "plain": "Saya butuh {n} penutup ujung pipa ukuran ½ inci.",
+    "slots": [{ "accept": ["dop-1/2"], "qty": "n" }],
+    "forgotten": ["lem"]
+  },
+  {
+    "id": "sambung-pompa",
+    "category": "pipa",
+    "requests": [
+      "Pompa air saya lubangnya berulir dalam, pipanya ½. Butuh sambungannya, sama pipanya satu lonjor.",
+      "Mau sambungin pipa ½ ke pompa. Yang ulirnya di luar ya, plus pipa satu batang."
+    ],
+    "plain": "Saya butuh sok berulir luar ½ inci untuk masuk ke pompa, plus 1 batang pipa ½.",
+    "slots": [
+      { "accept": ["sdl-1/2"], "qty": 1 },
+      { "accept": ["pipa-1/2"], "qty": 1 }
+    ],
+    "forgotten": ["seal", "lem"]
+  },
+  {
+    "id": "plester-tembok",
+    "category": "semen",
+    "vars": { "n": [2, 3, 4], "m": [1, 2, 3] },
+    "requests": [
+      "Mau plester tembok kamar. Semen {n.w} sak sama pasir {m.w} karung.",
+      "Tukang saya minta semen {n} sak, pasir {m} karung buat plester.",
+      "Buat acian dinding, semennya {n.w} sak, pasirnya {m.w} karung ya."
+    ],
+    "plain": "Saya butuh {n} sak semen dan {m} karung pasir.",
+    "slots": [
+      { "accept": ["semen"], "qty": "n" },
+      { "accept": ["pasir"], "qty": "m" }
+    ],
+    "forgotten": []
+  },
+  {
+    "id": "pagar-bata",
+    "category": "semen",
+    "who": ["udin", "budi", "darto"],
+    "vars": { "n": [2, 3] },
+    "requests": [
+      "Mau bikin pagar tembok. Bata merah {n.w} ikat, semen dua sak, pasir satu karung.",
+      "Bata {n} ikat ya, Dek. Semen dua, pasir satu karung. Buat pagar belakang."
+    ],
+    "plain": "Saya butuh {n} ikat bata merah, 2 sak semen, dan 1 karung pasir.",
+    "slots": [
+      { "accept": ["bata"], "qty": "n" },
+      { "accept": ["semen"], "qty": 2 },
+      { "accept": ["pasir"], "qty": 1 }
+    ],
+    "forgotten": [],
+    "happy": "Sip, besok tukangnya langsung mulai."
+  },
+  {
+    "id": "pasang-keramik",
+    "category": "semen",
+    "vars": { "n": [2, 3, 4, 5] },
+    "requests": [
+      "Mau pasang keramik dapur kira-kira {n} meter persegi, sama semennya satu sak.",
+      "Lantai teras {n.w} meter mau dikeramik. Semen satu sak juga ya."
+    ],
+    "plain": "Saya butuh keramik untuk {n} m² (1 dus ≈ 1 m²) dan 1 sak semen untuk perekat.",
+    "slots": [
+      { "accept": ["keramik"], "qty": "n" },
+      { "accept": ["semen"], "qty": 1 }
+    ],
+    "forgotten": ["nat"]
+  },
+  {
+    "id": "cor-tiang",
+    "category": "semen",
+    "who": ["udin", "budi", "joko"],
+    "vars": { "n": [2, 3, 4] },
+    "requests": [
+      "Mau ngecor tiang teras. Besi beton {n.w} batang, sama semen dua sak.",
+      "Besi sepuluh mili {n} batang, semen dua sak. Buat cor tiang."
+    ],
+    "plain": "Saya butuh {n} batang besi beton dan 2 sak semen untuk cor tiang.",
+    "slots": [
+      { "accept": ["besi"], "qty": "n" },
+      { "accept": ["semen"], "qty": 2 }
+    ],
+    "forgotten": ["kawat", "pasir"]
+  },
+  {
+    "id": "tambal-tembok",
+    "category": "semen",
+    "requests": [
+      "Tembok depan retak sedikit, mau ditambal. Semennya satu sak aja.",
+      "Ada lubang di tembok, mau saya tutup sendiri. Butuh semen sesak."
+    ],
+    "plain": "Saya butuh 1 sak semen untuk menambal tembok.",
+    "slots": [{ "accept": ["semen"], "qty": 1 }],
+    "forgotten": ["pasir"]
+  },
+  {
+    "id": "cat-kamar",
+    "category": "cat",
+    "vars": { "n": [1, 2, 3] },
+    "requests": [
+      "Mau ngecat kamar anak. Cat tembok {n.w} pail, sama alat buat ngecat yang lebar.",
+      "Dinding ruang tamu mau dicat ulang. Cat temboknya {n}, rollernya satu."
+    ],
+    "plain": "Saya butuh {n} pail cat tembok dan 1 roller untuk dinding.",
+    "slots": [
+      { "accept": ["cat-tembok"], "qty": "n" },
+      { "accept": ["roller"], "qty": 1 }
+    ],
+    "forgotten": ["kuas"],
+    "happy": "Wah, siap ngecat. Makasih!"
+  },
+  {
+    "id": "cat-pagar",
+    "category": "cat",
+    "vars": { "n": [1, 2] },
+    "requests": [
+      "Pagar besi rumah udah karatan, mau dicat lagi. Catnya {n.w} kaleng sama kuasnya.",
+      "Pintu kayu mau dicat biar mengilap. {n} kaleng ya, sama kuas satu."
+    ],
+    "plain": "Saya butuh {n} kaleng cat kayu & besi dan 1 kuas.",
+    "slots": [
+      { "accept": ["cat-kayu"], "qty": "n" },
+      { "accept": ["kuas"], "qty": 1 }
+    ],
+    "forgotten": ["thinner", "amplas"]
+  },
+  {
+    "id": "kursi-lama",
+    "category": "cat",
+    "vars": { "n": [2, 3, 4] },
+    "requests": [
+      "Kursi kayu lama mau dihaluskan dulu terus dicat. Amplas {n.w} lembar sama catnya satu kaleng.",
+      "Lemari jati warisan mau saya perbarui. Amplas {n}, cat kayu satu."
+    ],
+    "plain": "Saya butuh {n} lembar amplas dan 1 kaleng cat kayu.",
+    "slots": [
+      { "accept": ["amplas"], "qty": "n" },
+      { "accept": ["cat-kayu"], "qty": 1 }
+    ],
+    "forgotten": ["kuas", "thinner"]
+  },
+  {
+    "id": "kuas-keras",
+    "category": "cat",
+    "requests": [
+      "Kuas saya keras semua kena cat minyak. Mau beli kuas baru, sama cairan pembersihnya.",
+      "Cat kayu saya kental banget. Butuh pengencernya, sama kuas baru satu."
+    ],
+    "plain": "Saya butuh 1 kuas dan 1 thinner.",
+    "slots": [
+      { "accept": ["kuas"], "qty": 1 },
+      { "accept": ["thinner"], "qty": 1 }
+    ],
+    "forgotten": []
+  },
+  {
+    "id": "rak-dinding",
+    "category": "paku",
+    "requests": [
+      "Mau pasang rak di tembok. Sekrupnya satu bungkus.",
+      "Mau gantung TV di dinding bata, butuh sekrup sebungkus."
+    ],
+    "plain": "Saya butuh 1 bungkus sekrup untuk dipasang ke tembok.",
+    "slots": [{ "accept": ["sekrup"], "qty": 1 }],
+    "forgotten": ["fischer"],
+    "happy": "Nah, biar nggak copot. Pinter!"
+  },
+  {
+    "id": "engsel-pintu",
+    "category": "paku",
+    "vars": { "n": [2, 3] },
+    "requests": [
+      "Pintu kamar mandi copot engselnya. Minta engsel {n.w} sama sekrupnya.",
+      "Mau pasang pintu baru, engselnya {n} ya. Sekrup sebungkus."
+    ],
+    "plain": "Saya butuh {n} engsel pintu dan 1 bungkus sekrup.",
+    "slots": [
+      { "accept": ["engsel"], "qty": "n" },
+      { "accept": ["sekrup"], "qty": 1 }
+    ],
+    "forgotten": []
+  },
+  {
+    "id": "kandang-ayam",
+    "category": "paku",
+    "vars": { "n": [1, 2, 3] },
+    "requests": [
+      "Mau bikin kandang ayam dari kayu. Paku {n.w} bungkus ya.",
+      "Paku lima senti, {n} bungkus. Buat bikin kandang."
+    ],
+    "plain": "Saya butuh {n} bungkus paku 5 cm.",
+    "slots": [{ "accept": ["paku"], "qty": "n" }],
+    "forgotten": ["engsel"]
+  },
+  {
+    "id": "rak-besi",
+    "category": "paku",
+    "vars": { "n": [2, 3, 4] },
+    "requests": [
+      "Rak besi saya goyang, bautnya hilang {n.w}.",
+      "Minta baut sama murnya {n} pasang, buat rak gudang."
+    ],
+    "plain": "Saya butuh {n} pasang baut dan mur.",
+    "slots": [{ "accept": ["baut"], "qty": "n" }],
+    "forgotten": []
+  },
+  {
+    "id": "ganti-lampu",
+    "category": "listrik",
+    "vars": { "n": [1, 2, 3] },
+    "requests": [
+      "Lampu teras mati, mau ganti {n.w}.",
+      "Bohlam di rumah putus {n}. Yang hemat listrik ya."
+    ],
+    "plain": "Saya butuh {n} lampu LED.",
+    "slots": [{ "accept": ["lampu"], "qty": "n" }],
+    "forgotten": []
+  },
+  {
+    "id": "lampu-gudang",
+    "category": "listrik",
+    "who": ["budi", "darto", "joko", "udin"],
+    "requests": [
+      "Mau tambah lampu di gudang. Kabel segulung, saklar, dudukan lampu, sama lampunya.",
+      "Garasi belum ada lampu. Mau pasang lengkap: kabel, saklar, fitting, bohlamnya."
+    ],
+    "plain": "Saya butuh 1 gulung kabel, 1 saklar, 1 fitting lampu, dan 1 lampu.",
+    "slots": [
+      { "accept": ["kabel"], "qty": 1 },
+      { "accept": ["saklar"], "qty": 1 },
+      { "accept": ["fitting"], "qty": 1 },
+      { "accept": ["lampu"], "qty": 1 }
+    ],
+    "forgotten": ["isolasi"],
+    "happy": "Lengkap! Nanti malam udah terang."
+  },
+  {
+    "id": "tambah-colokan",
+    "category": "listrik",
+    "vars": { "n": [1, 2] },
+    "requests": [
+      "Colokan di kamar kurang, mau tambah {n.w}. Kabelnya juga segulung.",
+      "Mau pasang stop kontak {n} di ruang kerja, plus kabel satu gulung."
+    ],
+    "plain": "Saya butuh {n} stop kontak dan 1 gulung kabel.",
+    "slots": [
+      { "accept": ["stopkontak"], "qty": "n" },
+      { "accept": ["kabel"], "qty": 1 }
+    ],
+    "forgotten": ["isolasi"]
+  },
+  {
+    "id": "kabel-kipas",
+    "category": "listrik",
+    "requests": [
+      "Kabel kipas angin saya terkelupas, mau dibungkus biar nggak nyetrum.",
+      "Sambungan kabel di dapur kebuka, butuh buat bungkusnya."
+    ],
+    "plain": "Saya butuh 1 isolasi listrik.",
+    "slots": [{ "accept": ["isolasi"], "qty": 1 }],
+    "forgotten": []
+  },
+  {
+    "id": "fitting-rusak",
+    "category": "listrik",
+    "requests": [
+      "Dudukan lampu kamar saya gosong. Ganti dudukannya sama lampunya sekalian.",
+      "Fitting lampu dapur rusak, mau ganti. Bohlamnya juga satu."
+    ],
+    "plain": "Saya butuh 1 fitting lampu dan 1 lampu LED.",
+    "slots": [
+      { "accept": ["fitting"], "qty": 1 },
+      { "accept": ["lampu"], "qty": 1 }
+    ],
+    "forgotten": ["isolasi"]
   }
 ]

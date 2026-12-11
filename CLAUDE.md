@@ -4,7 +4,7 @@ A casual shop game set in an Indonesian toko bangunan (building-supply store). C
 
 ## Current milestone
 
-**M1b — pixel art, motion and sound.** One customer at a time, one shelf of pipes & fittings, 6 scenarios in shuffled order. Everything is pixel art drawn in code (`src/art/`), with the six motion moments and chiptune SFX. This is the build that goes to playtest.
+**M1c — a whole toko bangunan.** One customer at a time, 6 per day. The shelf has five department tabs (pipa, semen & pasir, cat, paku & baut, listrik). Each day is generated from request templates (`src/game/orders.ts`): 6 requests, at most 2 per department, avoiding yesterday's, each with a random wording, quantities and customer. Everything is pixel art drawn in code (`src/art/`), with the six motion moments and chiptune SFX.
 
 Open `#gallery` to see every sprite side by side.
 
@@ -16,7 +16,8 @@ Out of scope until later milestones: multiple customers, patience meters, delive
 - Mobile-first portrait (design at 390×844, must still work on desktop).
 - All content lives in `src/data/*.json`, never hard-coded in components.
 - Never add purchase prices, supplier names or codes, markup, or stock levels. Never commit a raw inventory export.
-- Items and scenarios marked `"verified": false` are drafts until the store owners confirm them.
+- Items and requests use common, generic toko bangunan goods and everyday Indonesian shop talk. No real brands.
+- A request template must make sense for every value of its `vars` and every customer in `who`; `npm test` checks that items exist and no `{blank}` is left unfilled.
 - Every visual, animation and sound is made in code: pixel sprites via `src/art/pixel.ts`, the `motion` library, Web Audio. Fonts are the only outside asset. Read `docs/style-guide.md` before drawing or animating anything.
 - Scoring logic stays pure in `src/game/scoring.ts` and is covered by `npm test`.
 
@@ -28,7 +29,7 @@ Out of scope until later milestones: multiple customers, patience meters, delive
 ## Commands
 
 - `npm run dev` — local dev server
-- `npm test` — scoring tests
+- `npm test` — scoring, order-generation and save tests
 - `npm run build` — type-check and build
 
 ## Deploy

@@ -2,7 +2,7 @@ import { MotionConfig } from "motion/react";
 import { useEffect, useReducer, useState } from "react";
 import { sfx } from "./audio/sfx";
 import { clearDay, loadDay, loadStats, recordDay, saveDay, saveStats } from "./game/save";
-import { initialState, reducer, scenarioById, shuffledScenarioIds } from "./game/state";
+import { initialState, newDay, reducer } from "./game/state";
 import { Gallery } from "./screens/Gallery";
 import { Store } from "./screens/Store";
 import { Summary } from "./screens/Summary";
@@ -39,18 +39,23 @@ export default function App() {
   useEffect(() => {
     if (state.phase !== "summary") return;
     clearDay();
-    const r = recordDay(loadStats(), state.dayId, state.results);
+    const r = recordDay(
+      loadStats(),
+      state.dayId,
+      state.results,
+      state.queue.map((o) => o.id),
+    );
     if (r.changed) {
       saveStats(r.stats);
       setStats(r.stats);
       setNewBest(r.newBest);
     }
-  }, [state.phase, state.dayId, state.results]);
+  }, [state.phase, state.dayId, state.results, state.queue]);
 
   const start = () => {
     sfx.start();
     setNewBest(false);
-    dispatch({ type: "START", queue: shuffledScenarioIds(), now: Date.now() });
+    dispatch({ type: "START", queue: newDay(loadStats().lastRequests), now: Date.now() });
   };
 
   const continueDay = () => {
@@ -76,7 +81,7 @@ export default function App() {
         )}
         {state.phase === "summary" && (
           <Summary
-            scenarios={state.queue.map(scenarioById)}
+            scenarios={state.queue}
             results={state.results}
             day={dayNumber}
             bestScore={stats.bestScore}
