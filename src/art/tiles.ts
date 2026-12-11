@@ -69,7 +69,7 @@ export const tile = cached((id: TileId) => {
   }
 });
 
-export type IconId = "coin" | "basket" | "soundOn" | "soundOff" | "clock" | "check" | "cross" | "bang" | "star" | "question";
+export type IconId = "coin" | "basket" | "soundOn" | "soundOff" | "clock" | "check" | "cross" | "bang" | "star" | "question" | "pause";
 
 export const icon = cached((id: IconId) => {
   switch (id) {
@@ -159,6 +159,12 @@ export const icon = cached((id: IconId) => {
       rect(g, 4, 7, 4, 7, "l");
       set(g, 2, 2, "l");
       outline(g);
+      return g;
+    }
+    case "pause": {
+      const g = createGrid(10, 10);
+      rect(g, 2, 1, 3, 8, "w");
+      rect(g, 6, 1, 7, 8, "w");
       return g;
     }
     case "clock": {

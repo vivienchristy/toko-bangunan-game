@@ -7,9 +7,17 @@ import type { Scenario, ScoreResult } from "../game/types";
 import { DUR, EASE } from "../motion/tokens";
 import { useCountUp } from "../motion/useCountUp";
 
-type Props = { scenarios: Scenario[]; results: ScoreResult[]; onRestart: () => void };
+type Props = {
+  scenarios: Scenario[];
+  results: ScoreResult[];
+  day: number;
+  bestScore: number;
+  newBest: boolean;
+  onRestart: () => void;
+  onMenu: () => void;
+};
 
-export function Summary({ scenarios, results, onRestart }: Props) {
+export function Summary({ scenarios, results, day, bestScore, newBest, onRestart, onMenu }: Props) {
   const total = results.reduce((s, r) => s + r.total, 0);
   const shown = useCountUp(total, 0);
   const happy = results.filter((r) => r.reaction === "happy").length;
@@ -24,7 +32,10 @@ export function Summary({ scenarios, results, onRestart }: Props) {
         animate={{ height: 150 }}
         transition={{ duration: DUR.enter * 2, ease: EASE.organic }}
       >
-        <div className="closed-sign hud-font">TOKO TUTUP</div>
+        <div className="closed-sign hud-font">
+          TOKO TUTUP
+          <span className="closed-day">HARI {day}</span>
+        </div>
       </motion.div>
 
       <div className="summary-card">
@@ -39,6 +50,18 @@ export function Summary({ scenarios, results, onRestart }: Props) {
           <Sprite sprite={icon("coin")} scale={3} />
           {shown}
         </div>
+        {newBest ? (
+          <motion.div
+            className="new-best hud-font"
+            initial={{ scale: 0, rotate: -8 }}
+            animate={{ scale: 1, rotate: -3 }}
+            transition={{ duration: DUR.enter, ease: EASE.snap, delay: DUR.count }}
+          >
+            REKOR BARU!
+          </motion.div>
+        ) : (
+          <p className="best-line hud-font">REKOR: {bestScore}</p>
+        )}
         <p>
           {happy} dari {results.length} pelanggan pulang senang.
         </p>
@@ -62,9 +85,14 @@ export function Summary({ scenarios, results, onRestart }: Props) {
           ))}
         </ul>
 
-        <button className="px-btn primary big" onClick={onRestart}>
-          ▸ MAIN LAGI
-        </button>
+        <div className="summary-actions">
+          <button className="px-btn primary big" onClick={onRestart}>
+            ▸ MAIN LAGI
+          </button>
+          <button className="px-btn big" onClick={onMenu}>
+            KE MENU
+          </button>
+        </div>
       </div>
     </section>
   );

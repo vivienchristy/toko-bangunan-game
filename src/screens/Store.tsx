@@ -1,9 +1,10 @@
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type Dispatch } from "react";
 import { itemSprite } from "../art/items";
 import { sfx } from "../audio/sfx";
 import { BasketBar } from "../components/BasketBar";
 import { Hud } from "../components/Hud";
+import { PauseMenu } from "../components/PauseMenu";
 import { ResultPanel } from "../components/ResultPanel";
 import { Scene } from "../components/Scene";
 import { Shelf } from "../components/Shelf";
@@ -20,7 +21,15 @@ const center = (el: Element): Point => {
 };
 
 /** The serving + result phases: one store scene, with the result sliding up over the shelf. */
-export function Store({ state, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
+type Props = {
+  state: GameState;
+  dispatch: Dispatch<Action>;
+  /** Day number shown in the HUD (days played + 1). */
+  day: number;
+  onRestart: () => void;
+};
+
+export function Store({ state, dispatch, day, onRestart }: Props) {
   const scenario = scenarioById(state.queue[state.index]);
   const result = state.phase === "result" ? state.results[state.results.length - 1] : null;
   const score = state.results.reduce((s, r) => s + r.total, 0);
@@ -28,7 +37,15 @@ export function Store({ state, dispatch }: { state: GameState; dispatch: Dispatc
   const [pending, setPending] = useState(false);
   const [flights, setFlights] = useState<Flight[]>([]);
   const stripRef = useRef<HTMLDivElement>(null);
-  const locked = pending || result !== null;
+  const locked = pending || result !== null || state.paused;
+  const pause = () => dispatch({ type: "PAUSE", now: Date.now() });
+
+  // Auto-pause when the player switches apps or tabs, so the timer never runs unseen.
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && dispatch({ type: "PAUSE", now: Date.now() });
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [dispatch]);
 
   useEffect(() => {
     if (result) sfx[result.reaction]();
@@ -63,8 +80,15 @@ export function Store({ state, dispatch }: { state: GameState; dispatch: Dispatc
   };
 
   return (
-    <div className="store">
-      <Hud position={state.index + 1} count={state.queue.length} score={score} />
+    <div className={`store ${state.paused ? "paused" : ""}`}>
+      <Hud
+        day={day}
+        position={state.index + 1}
+        count={state.queue.length}
+        score={score}
+        canPause={!pending && !state.paused}
+        onPause={pause}
+      />
       <Scene
         scenario={scenario}
         reaction={result?.reaction ?? null}
@@ -95,6 +119,19 @@ export function Store({ state, dispatch }: { state: GameState; dispatch: Dispatc
           />
         )}
       </div>
+
+      <AnimatePresence>
+        {state.paused && (
+          <PauseMenu
+            position={state.index + 1}
+            count={state.queue.length}
+            score={score}
+            onResume={() => dispatch({ type: "RESUME", now: Date.now() })}
+            onRestart={onRestart}
+            onQuit={() => dispatch({ type: "QUIT" })}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Motion moment 2: the item flies from the shelf into the basket. */}
       {flights.map((f) => (

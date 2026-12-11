@@ -7,7 +7,7 @@ import type { Reaction } from "../game/types";
 
 const REACTIONS: Reaction[] = ["happy", "okay", "annoyed"];
 const TILES: TileId[] = ["wall", "plank", "shelfBack", "counter", "awning", "shutter"];
-const ICONS: IconId[] = ["coin", "basket", "soundOn", "soundOff", "clock"];
+const ICONS: IconId[] = ["coin", "basket", "soundOn", "soundOff", "pause", "clock", "check", "cross", "bang", "star", "question"];
 
 /** Every asset side by side, to catch style drift. Open with #gallery. */
 export function Gallery() {
@@ -48,7 +48,7 @@ export function Gallery() {
           </figure>
         ))}
         {ICONS.map((i) => (
-          <figure key={i} className={i.startsWith("sound") ? "dark" : ""}>
+          <figure key={i} className={i.startsWith("sound") || i === "pause" ? "dark" : ""}>
             <Sprite sprite={icon(i)} scale={4} />
             <figcaption>{i}</figcaption>
           </figure>

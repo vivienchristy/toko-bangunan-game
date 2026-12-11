@@ -1,13 +1,29 @@
 import { motion } from "motion/react";
+import { useState } from "react";
 import { avatarSprite } from "../art/customers";
 import { itemSprite } from "../art/items";
-import { tileBg } from "../art/tiles";
+import { icon, tileBg } from "../art/tiles";
 import { Sprite } from "../components/Sprite";
+import { dayPreview, type Stats } from "../game/save";
+import type { GameState } from "../game/state";
 import { DUR, EASE } from "../motion/tokens";
 
 const DISPLAY = ["pipa-3/4", "knee-1/2", "kran-1/2", "lem", "seal"];
 
-export function Title({ onStart }: { onStart: () => void }) {
+type Props = {
+  savedDay: GameState | null;
+  stats: Stats;
+  onNewDay: () => void;
+  onContinue: () => void;
+};
+
+export function Title({ savedDay, stats, onNewDay, onContinue }: Props) {
+  const preview = savedDay ? dayPreview(savedDay) : null;
+  const firstTime = stats.daysPlayed === 0 && !savedDay;
+  // Starting over discards the saved day, so it takes a second tap to confirm.
+  const [confirmNew, setConfirmNew] = useState(false);
+  const newDay = () => (preview && !confirmNew ? setConfirmNew(true) : onNewDay());
+
   return (
     <section className="title" style={tileBg("wall")}>
       <div className="awning" style={tileBg("awning")} />
@@ -49,21 +65,59 @@ export function Title({ onStart }: { onStart: () => void }) {
         ))}
       </div>
 
-      <ol className="how-to">
-        <li>
-          <span className="how-num hud-font">1</span>Dengarkan maunya pelanggan
-        </li>
-        <li>
-          <span className="how-num hud-font">2</span>Ambil barang dari rak
-        </li>
-        <li>
-          <span className="how-num hud-font">3</span>Serahkan, plus yang suka kelupaan
-        </li>
-      </ol>
+      {stats.daysPlayed === 0 ? (
+        <ol className="how-to">
+          <li>
+            <span className="how-num hud-font">1</span>Dengarkan maunya pelanggan
+          </li>
+          <li>
+            <span className="how-num hud-font">2</span>Ambil barang dari rak
+          </li>
+          <li>
+            <span className="how-num hud-font">3</span>Serahkan, plus yang suka kelupaan
+          </li>
+        </ol>
+      ) : (
+        <div className="records">
+          <div className="record">
+            <span className="record-label hud-font">REKOR</span>
+            <span className="record-value hud-font">
+              <Sprite sprite={icon("coin")} scale={2} />
+              {stats.bestScore}
+            </span>
+          </div>
+          <div className="record">
+            <span className="record-label hud-font">HARI</span>
+            <span className="record-value hud-font">{stats.daysPlayed}</span>
+          </div>
+          <div className="record">
+            <span className="record-label hud-font">SENANG</span>
+            <span className="record-value hud-font">
+              {stats.happyCustomers}/{stats.customersServed}
+            </span>
+          </div>
+        </div>
+      )}
 
-      <button className="px-btn primary big blink" onClick={onStart}>
-        ▸ BUKA TOKO
-      </button>
+      <div className="title-actions">
+        {preview && (
+          <button className="px-btn primary big blink" onClick={onContinue}>
+            ▸ LANJUTKAN HARI
+            <span className="btn-sub">
+              Pelanggan {preview.position}/{preview.count} · {preview.score} koin
+            </span>
+          </button>
+        )}
+        <button className={`px-btn big ${preview ? (confirmNew ? "danger" : "") : "primary blink"}`} onClick={newDay}>
+          {preview
+            ? confirmNew
+              ? "YAKIN? HARI TERSIMPAN HILANG"
+              : "MULAI HARI BARU"
+            : firstTime
+              ? "▸ BUKA TOKO"
+              : "▸ BUKA TOKO LAGI"}
+        </button>
+      </div>
       <p className="title-foot hud-font">M1 · semua aset dibuat dengan kode</p>
     </section>
   );

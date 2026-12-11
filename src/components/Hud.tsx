@@ -4,9 +4,16 @@ import { isMuted, setMuted } from "../audio/sfx";
 import { useCountUp } from "../motion/useCountUp";
 import { Sprite } from "./Sprite";
 
-type Props = { position: number; count: number; score: number };
+type Props = {
+  day: number;
+  position: number;
+  count: number;
+  score: number;
+  canPause: boolean;
+  onPause: () => void;
+};
 
-export function Hud({ position, count, score }: Props) {
+export function Hud({ day, position, count, score, canPause, onPause }: Props) {
   const shown = useCountUp(score);
   const [muted, setMutedState] = useState(isMuted());
   const toggle = () => {
@@ -16,7 +23,10 @@ export function Hud({ position, count, score }: Props) {
 
   return (
     <header className="hud hud-font">
-      <span className="hud-pill">HARI 1</span>
+      <button className="hud-icon" onClick={onPause} disabled={!canPause} aria-label="Jeda">
+        <Sprite sprite={icon("pause")} scale={2} />
+      </button>
+      <span className="hud-pill">HARI {day}</span>
       <span className="hud-count">
         PELANGGAN {position}/{count}
       </span>
@@ -24,7 +34,7 @@ export function Hud({ position, count, score }: Props) {
         <Sprite sprite={icon("coin")} scale={2} />
         {shown}
       </span>
-      <button className="hud-sound" onClick={toggle} aria-label={muted ? "Nyalakan suara" : "Matikan suara"}>
+      <button className="hud-icon" onClick={toggle} aria-label={muted ? "Nyalakan suara" : "Matikan suara"}>
         <Sprite sprite={icon(muted ? "soundOff" : "soundOn")} scale={2} />
       </button>
     </header>
