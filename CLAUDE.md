@@ -30,3 +30,7 @@ Out of scope until later milestones: multiple customers, patience meters, delive
 - `npm run dev` — local dev server
 - `npm test` — scoring tests
 - `npm run build` — type-check and build
+
+## Deploy
+
+Every push to `main` runs `.github/workflows/deploy.yml`: tests, build, then publish to GitHub Pages. A failing test blocks the publish. `vite.config.ts` uses `base: './'` so the build works under the Pages subpath. The repo is public (free Pages needs that), so keep the data rules above strict: nothing from the real shop's books ever gets committed.
