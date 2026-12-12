@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { icon } from "../art/tiles";
 import { sfx } from "../audio/sfx";
-import { Shopfront } from "../components/Shopfront";
+import { OPEN_S, Shopfront } from "../components/Shopfront";
 import { Sprite } from "../components/Sprite";
 import { formatClock } from "../game/rush";
 import { dayPreview, type Stats } from "../game/save";
@@ -28,6 +28,20 @@ export function Title({
   // Starting over discards the saved day, so it takes a second tap to confirm.
   const [confirmNew, setConfirmNew] = useState(false);
   const [opening, setOpening] = useState<null | (() => void)>(null);
+  // Go in once, when the zoom ends, or on a timer if the animation can't run (e.g. a background tab).
+  const entered = useRef(false);
+  const goIn = () => {
+    if (entered.current || !opening) return;
+    entered.current = true;
+    opening();
+  };
+  const goInRef = useRef(goIn);
+  goInRef.current = goIn;
+  useEffect(() => {
+    if (!opening) return;
+    const t = setTimeout(() => goInRef.current(), OPEN_S * 1000 + 150);
+    return () => clearTimeout(t);
+  }, [opening]);
 
   const enter = (go: () => void) => {
     if (opening) return;
@@ -58,7 +72,7 @@ export function Title({
         <Shopfront
           variant={desktop ? 2 : 1}
           opening={!!opening}
-          onEntered={() => opening?.()}
+          onEntered={goIn}
         >
           {desktop && logo}
         </Shopfront>

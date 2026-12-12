@@ -1,7 +1,8 @@
 /**
  * The shop's staff, standing in front of the gate before opening. Small
- * full-body sprites (16×28), one sheet per person with three frames:
- * 0 = facing us, 1 and 2 = walking away from us into the shop.
+ * full-body sprites (16×28), one sheet per person with five frames:
+ * 0 = facing us, 1 and 2 = walking away from us into the shop,
+ * 3 and 4 = walking to the right (flip for left).
  */
 import {
   cached,
@@ -120,11 +121,50 @@ function frame(look: Look, f: 0 | 1 | 2): Grid {
   return g;
 }
 
-/** A 3-frame sheet (48×28) for one person. */
+/** Side view, facing right. `step` swaps the legs. */
+function side(look: Look, step: boolean): Grid {
+  const g = createGrid(FW, FH);
+  const legs = step
+    ? [
+        [4, 6, 0],
+        [9, 11, 0],
+      ]
+    : [
+        [6, 8, 0],
+        [7, 9, 1],
+      ];
+  for (const [x0, x1, lift] of legs) {
+    rect(g, x0, 20, x1, 24 - lift, look.pants);
+    rect(g, x0, 25 - lift, x1 + 1, 26 - lift, "k");
+  }
+  rect(g, 5, 11, 10, 20, look.shirt);
+  rect(g, 5, 19, 10, 20, look.shirtDark);
+  // Arm swinging along the body.
+  rect(g, step ? 9 : 7, 12, step ? 10 : 8, 18, look.shirtDark);
+  set(g, step ? 10 : 8, 19, look.skin);
+  rect(g, 7, 9, 8, 10, look.skin);
+  ellipse(g, 7.5, 5.5, 4, 4.5, look.skin);
+  // Hair over the top and the back of the head (left side).
+  rect(g, 4, 1, 11, 3, look.hair);
+  rect(g, 3, 3, 6, 7, look.hair);
+  if (look.long) rect(g, 3, 4, 6, 12, look.hair);
+  set(g, 10, 6, "k");
+  set(g, 12, 7, look.skin);
+  if (look.glasses) rect(g, 9, 5, 11, 5, "k");
+  if (look.cap) {
+    rect(g, 4, 0, 11, 2, look.cap);
+    rect(g, 10, 3, 13, 3, look.cap);
+  }
+  outline(g);
+  return g;
+}
+
+/** A 5-frame sheet (80×28) for one person. */
 export const staffSheet = cached((id: StaffId) => {
-  const sheet = createGrid(FW * 3, FH);
-  ([0, 1, 2] as const).forEach((f) => {
-    const g = frame(LOOKS[id], f);
+  const sheet = createGrid(FW * 5, FH);
+  ([0, 1, 2, 3, 4] as const).forEach((f) => {
+    const g =
+      f < 3 ? frame(LOOKS[id], f as 0 | 1 | 2) : side(LOOKS[id], f === 4);
     for (let y = 0; y < FH; y++)
       for (let x = 0; x < FW; x++)
         sheet.px[y * sheet.w + f * FW + x] = g.px[y * FW + x];

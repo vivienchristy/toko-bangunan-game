@@ -18,7 +18,7 @@ type Props = {
 };
 
 /** How long the whole opening takes: gate, staff walking in, then the zoom through the door. */
-const OPEN_S = 2.1;
+export const OPEN_S = 2.1;
 
 /** Toko Bintang Utama Lestari from the street. */
 export function Shopfront({ variant, opening, onEntered, children }: Props) {

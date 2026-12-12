@@ -1,15 +1,15 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type Dispatch } from "react";
 import { bagSprite } from "../art/bag";
+import { standX, ZONES, type ZoneId } from "../art/interior";
 import { itemSprite } from "../art/items";
 import { sfx } from "../audio/sfx";
 import { BasketBar } from "../components/BasketBar";
-import { Counter } from "../components/Counter";
 import { Hud } from "../components/Hud";
 import { PauseMenu } from "../components/PauseMenu";
 import { ResultToast } from "../components/ResultToast";
-import { Shelf } from "../components/Shelf";
-import { ShopWall } from "../components/ShopWall";
+import { RackMap, RackPanel } from "../components/RackPanel";
+import { ShopFloor, type Keeper } from "../components/ShopFloor";
 import { SpeechBubble } from "../components/SpeechBubble";
 import { useIsDesktop } from "../hooks/useIsDesktop";
 import { bagLevel, isBulky } from "../game/bag";
@@ -34,6 +34,9 @@ type Handoff = { key: number; level: 0 | 1 | 2 | 3; from: Point; to: Point };
 /** How often the game loop runs. 10 times a second is smooth enough for bars and clocks. */
 const TICK_MS = 100;
 const TOAST_MS = 3_500;
+/** Walking: a short start-up plus time per art pixel of distance (a rack is 48 wide). */
+const WALK_BASE_MS = 160;
+const WALK_MS_PER_PX = 7;
 
 let flightKey = 0;
 const center = (el: Element): Point => {
@@ -61,6 +64,49 @@ export function Store({ state, dispatch, onRestart }: Props) {
   const bagRef = useRef<HTMLDivElement>(null);
   const locked = !active || state.paused;
   const desktop = useIsDesktop();
+
+  // The shopkeeper walks between the till and the racks. Walking takes real
+  // (game) time, so a smart route matters when customers are waiting.
+  const [keeper, setKeeper] = useState<Keeper>({
+    at: "kasir",
+    walkMs: 0,
+    moving: false,
+    facing: "right",
+  });
+  const keeperRef = useRef(keeper);
+  keeperRef.current = keeper;
+  const walkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => () => clearTimeout(walkTimer.current), []);
+  const walkTo = (id: ZoneId, then?: () => void) => {
+    const cur = keeperRef.current;
+    if (cur.at === id && !cur.moving) {
+      then?.();
+      return;
+    }
+    clearTimeout(walkTimer.current);
+    const dist = Math.abs(standX(id) - standX(cur.at));
+    const walkMs = Math.round(WALK_BASE_MS + dist * WALK_MS_PER_PX);
+    sfx.tap();
+    setKeeper({
+      at: id,
+      walkMs,
+      moving: true,
+      facing: standX(id) < standX(cur.at) ? "left" : "right",
+    });
+    walkTimer.current = setTimeout(() => {
+      setKeeper((k) => ({ ...k, moving: false }));
+      then?.();
+    }, walkMs);
+  };
+  const step = (dir: -1 | 1) => {
+    const i = ZONES.findIndex((z) => z.id === keeperRef.current.at);
+    const next = ZONES[i + dir];
+    if (next) walkTo(next.id);
+  };
+  /** The rack the shopkeeper is standing at, if any. */
+  const rack = !keeper.moving && keeper.at !== "kasir" ? keeper.at : null;
 
   // The game loop: tell the reducer what time it is, many times a second.
   useEffect(() => {
@@ -118,14 +164,18 @@ export function Store({ state, dispatch, onRestart }: Props) {
     state: GameState;
     submit: () => void;
     select: (uid: number) => void;
+    serve: () => void;
+    step: (dir: -1 | 1) => void;
   }>({
     state,
     submit: () => {},
     select: () => {},
+    serve: () => {},
+    step: () => {},
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const { state: s, submit, select } = keys.current;
+      const { state: s, serve, select, step } = keys.current;
       if (e.key === "Escape") {
         dispatch(
           s.paused ? { type: "RESUME", now: Date.now() } : { type: "PAUSE" },
@@ -139,7 +189,10 @@ export function Store({ state, dispatch, onRestart }: Props) {
         e.target.closest("button, input, textarea");
       if (e.key === "Enter" && !onButton) {
         e.preventDefault();
-        submit();
+        serve();
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        step(e.key === "ArrowLeft" ? -1 : 1);
       } else if (e.key >= "1" && e.key <= "3") {
         const c = s.counter[Number(e.key) - 1];
         if (c) select(c.uid);
@@ -200,6 +253,12 @@ export function Store({ state, dispatch, onRestart }: Props) {
     dispatch({ type: "SUBMIT" });
   };
 
+  /** Hand over: walk back to the till first if we're at a rack. */
+  const serve = () => {
+    if (locked) return;
+    walkTo("kasir", () => keys.current.submit());
+  };
+
   const select = (uid: number) => {
     if (uid === state.activeUid) return;
     sfx.tap();
@@ -207,15 +266,11 @@ export function Store({ state, dispatch, onRestart }: Props) {
   };
 
   useEffect(() => {
-    keys.current = { state, submit, select };
+    keys.current = { state, submit, select, serve, step };
   });
 
   // A customer who is still reacting can stand beside a full counter for a moment.
   const slots = Math.max(state.config.maxAtCounter, state.counter.length);
-  const activeSlot = Math.max(
-    0,
-    state.counter.findIndex((c) => c.uid === active?.uid),
-  );
 
   return (
     <div
@@ -228,128 +283,63 @@ export function Store({ state, dispatch, onRestart }: Props) {
         canPause={!state.paused}
         onPause={() => dispatch({ type: "PAUSE" })}
       />
-      {desktop ? (
-        <div className="shop-floor">
-          <div className="wall-left">
-            <ShopWall
-              category="pipa"
-              cols={2}
+      <ShopFloor
+        desktop={desktop}
+        keeper={keeper}
+        counter={state.counter}
+        slots={slots}
+        activeUid={state.activeUid}
+        clock={state.clock}
+        locked={state.paused}
+        onSelect={select}
+        onZone={(id) => walkTo(id)}
+      />
+      <SpeechBubble
+        customer={active}
+        slot={0}
+        slots={1}
+        closed={closed}
+        onHint={() => {
+          sfx.hint();
+          dispatch({ type: "HINT" });
+        }}
+      />
+      <div className="work">
+        <AnimatePresence mode="wait" initial={false}>
+          {rack ? (
+            <RackPanel
+              key={rack}
+              category={rack}
+              cols={desktop ? 7 : 3}
               basket={active?.basket ?? {}}
               locked={locked}
               onAdd={add}
+              onBack={() => walkTo("kasir")}
+              onWalk={(id) => walkTo(id)}
             />
-          </div>
-          <div className="wall-back">
-            <ShopWall
-              category="semen"
-              cols={3}
-              basket={active?.basket ?? {}}
-              locked={locked}
-              onAdd={add}
-            />
-            <ShopWall
-              category="cat"
-              cols={3}
-              basket={active?.basket ?? {}}
-              locked={locked}
-              onAdd={add}
-            />
-          </div>
-          <div className="wall-right">
-            <ShopWall
-              category="listrik"
-              cols={3}
-              basket={active?.basket ?? {}}
-              locked={locked}
-              onAdd={add}
-            />
-            <ShopWall
-              category="paku"
-              cols={3}
-              basket={active?.basket ?? {}}
-              locked={locked}
-              onAdd={add}
-            />
-          </div>
-          <div className="shop-center">
-            <Counter
-              counter={state.counter}
-              slots={slots}
-              activeUid={state.activeUid}
-              clock={state.clock}
-              locked={state.paused}
-              onSelect={select}
-            />
-            <SpeechBubble
-              customer={active}
-              slot={activeSlot}
-              slots={slots}
-              closed={closed}
-              onHint={() => {
-                sfx.hint();
-                dispatch({ type: "HINT" });
-              }}
-            />
-
-            <AnimatePresence>
-              {toast && <ResultToast key={toast.key} entry={toast.entry} />}
-            </AnimatePresence>
-          </div>
-          <div className="shop-till">
-            <BasketBar
-              owner={active?.order.customer}
-              basket={active?.basket ?? {}}
-              locked={locked}
-              ownerUid={state.activeUid}
-              compact={!desktop}
-              bagRef={bagRef}
-              onAdd={(id) => add(id)}
-              onRemove={remove}
-              onSubmit={submit}
-            />
-            <p className="key-help hud-font">
-              1-3 PILIH · ENTER SERAHKAN · H TANYA · ESC JEDA
-            </p>
-          </div>
-        </div>
-      ) : (
-        <>
-          <Counter
-            counter={state.counter}
-            slots={slots}
-            activeUid={state.activeUid}
-            clock={state.clock}
-            locked={state.paused}
-            onSelect={select}
-          />
-          <SpeechBubble
-            customer={active}
-            slot={activeSlot}
-            slots={slots}
-            closed={closed}
-            onHint={() => {
-              sfx.hint();
-              dispatch({ type: "HINT" });
-            }}
-          />
-          <div className="work">
-            <Shelf basket={active?.basket ?? {}} locked={locked} onAdd={add} />
-            <BasketBar
-              owner={active?.order.customer}
-              basket={active?.basket ?? {}}
-              locked={locked}
-              ownerUid={state.activeUid}
-              compact={!desktop}
-              bagRef={bagRef}
-              onAdd={(id) => add(id)}
-              onRemove={remove}
-              onSubmit={submit}
-            />
-            <AnimatePresence>
-              {toast && <ResultToast key={toast.key} entry={toast.entry} />}
-            </AnimatePresence>
-          </div>
-        </>
+          ) : (
+            <RackMap key="map" desktop={desktop} onWalk={(id) => walkTo(id)} />
+          )}
+        </AnimatePresence>
+        <AnimatePresence>
+          {toast && <ResultToast key={toast.key} entry={toast.entry} />}
+        </AnimatePresence>
+      </div>
+      <BasketBar
+        owner={active?.order.customer}
+        ownerUid={state.activeUid}
+        basket={active?.basket ?? {}}
+        locked={locked}
+        compact={!desktop}
+        bagRef={bagRef}
+        onAdd={(id) => add(id)}
+        onRemove={remove}
+        onSubmit={serve}
+      />
+      {desktop && (
+        <p className="key-help hud-font">
+          ← → JALAN · 1-3 PILIH · ENTER SERAHKAN · H TANYA · ESC JEDA
+        </p>
       )}
 
       <AnimatePresence>

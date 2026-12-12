@@ -13,7 +13,7 @@ Out of scope until later milestones: delivery, money, upgrades, music.
 ## Rules
 
 - In-game text is Bahasa Indonesia. Code, comments and docs are English.
-- Mobile-first portrait (design at 390×844). Screens at least 1024×640 get the desktop shop layout (`useIsDesktop`): departments on the left, back and right walls around the counter, plus keyboard shortcuts (1-3, Enter, H, Esc). Check both layouts when changing the store screen. Picked items drop into the customer's red kresek on the till; bulky goods (`BULKY` in `src/game/bag.ts`: sacks, 4 m pipes, tiles, bricks, rebar) stand beside it instead.
+- Mobile-first portrait (design at 390×844). Inside the shop (`ShopFloor`, art in `src/art/interior.ts`) is one strip of the back wall: semen, pipa, paku, the kasir till in the middle with customers behind it, cat, listrik. The shopkeeper walks between zones (walking takes time, `WALK_*` in `Store.tsx`); arriving at a rack opens it up close (`RackPanel`), and Serahkan walks back to the till first. On a phone the camera follows the shopkeeper; screens at least 1024×640 (`useIsDesktop`) see the whole shop, plus keyboard shortcuts (← → walk, 1-3, Enter, H, Esc). Check both layouts when changing the store screen. Picked items drop into the customer's red kresek on the till; bulky goods (`BULKY` in `src/game/bag.ts`: sacks, 4 m pipes, tiles, bricks, rebar) stand beside it instead.
 - All content lives in `src/data/*.json`, never hard-coded in components.
 - Never add purchase prices, supplier names or codes, markup, or stock levels. Never commit a raw inventory export.
 - Items and requests use common, generic toko bangunan goods and everyday Indonesian shop talk. No real brands.
