@@ -8,7 +8,18 @@ A casual shop game set in an Indonesian toko bangunan (building-supply store). C
 
 Open `#gallery` to see every sprite side by side.
 
-Out of scope until later milestones: delivery, money, upgrades, music.
+The home screen is the shopfront of "Toko Bintang Utama Lestari" with staff walking in (`src/components/Shopfront.tsx`); its record shows "Pelanggan senang" (happy customers). Background music and a sound panel (music/effects volume, mute) are in.
+
+Out of scope until later milestones: delivery, upgrades.
+
+## Next up (agreed with the owner, Dec 2026)
+
+Improve the inside before anything else; multiplayer waits.
+1. Balance walking time against patience so day 1 stays friendly (patience numbers predate walking and wrong-bag retries).
+2. Customers walk in from the door to the counter instead of appearing.
+3. Kembalian (giving change) as a challenge from day 3.
+4. Phone: no kasir/payment walk yet (score is immediate there); the 14-item pipa rack scrolls at 1024×680.
+5. Multiplayer, later: start with local co-op (two shopkeepers on one keyboard, arrows + WASD) to see if it's fun, before any online version (that needs a realtime server; GitHub Pages only serves files).
 
 ## Rules
 
@@ -17,6 +28,7 @@ Out of scope until later milestones: delivery, money, upgrades, music.
 - All content lives in `src/data/*.json`, never hard-coded in components.
 - Never add purchase prices, supplier names or codes, markup, or stock levels. Never commit a raw inventory export.
 - Items and requests use common, generic toko bangunan goods and everyday Indonesian shop talk. No real brands.
+- The shop is inspired by a real one, but never put its address, phone number or brand logos in the game. Staff and customers are original characters.
 - A request template must make sense for every value of its `vars` and every customer in `who`; `npm test` checks that items exist and no `{blank}` is left unfilled.
 - Every visual, animation and sound is made in code: pixel sprites via `src/art/pixel.ts`, the `motion` library, Web Audio. Fonts are the only outside asset. Read `docs/style-guide.md` before drawing or animating anything. Sound goes through `src/audio/mixer.ts` (music and effects volume, mute, saved as `toko-audio-v1`); the shop's music loop is `src/audio/music.ts`, an original tune written as notes.
 - Scoring logic stays pure in `src/game/scoring.ts` and is covered by `npm test`.
@@ -24,6 +36,8 @@ Out of scope until later milestones: delivery, money, upgrades, music.
 ## Workflow
 
 - Plan mode before each feature, one feature per session, a commit after each.
+- Commit and push only when the owner asks. A push to `main` publishes the live game.
+- The owner is a designer and writes in Indonesian and English; answer in the language they use.
 - Explain every new game-dev concept when it is introduced (game loop, state machine, scenes).
 
 ## Commands
