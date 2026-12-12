@@ -90,7 +90,7 @@ export function RackMap({
     <div className="rack-map">
       <p className="rack-map-tip">
         {desktop
-          ? "Klik rak di toko (atau ← →) untuk jalan ke sana."
+          ? "Klik rak di toko, atau jalan pakai panah ← ↑ → ↓."
           : "Ketuk rak di toko untuk jalan ke sana."}
       </p>
       <div className="rack-map-list">

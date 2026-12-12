@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { icon } from "../art/tiles";
 import { DUR, EASE } from "../motion/tokens";
+import { SoundPanel } from "./SoundPanel";
 import { Sprite } from "./Sprite";
 
 type Props = {
@@ -13,7 +14,13 @@ type Props = {
   onQuit: () => void;
 };
 
-export function PauseMenu({ status, score, onResume, onRestart, onQuit }: Props) {
+export function PauseMenu({
+  status,
+  score,
+  onResume,
+  onRestart,
+  onQuit,
+}: Props) {
   // Restarting throws the day away, so it takes a second tap to confirm.
   const [confirmRestart, setConfirmRestart] = useState(false);
 
@@ -46,7 +53,9 @@ export function PauseMenu({ status, score, onResume, onRestart, onQuit }: Props)
         </button>
         <button
           className={`px-btn big ${confirmRestart ? "danger" : ""}`}
-          onClick={() => (confirmRestart ? onRestart() : setConfirmRestart(true))}
+          onClick={() =>
+            confirmRestart ? onRestart() : setConfirmRestart(true)
+          }
         >
           {confirmRestart ? "YAKIN? PROGRES HILANG" : "ULANGI HARI"}
         </button>
@@ -54,7 +63,12 @@ export function PauseMenu({ status, score, onResume, onRestart, onQuit }: Props)
           KELUAR KE MENU
         </button>
 
-        <p className="pause-note">Waktu dan kesabaran pelanggan berhenti selama istirahat. Progres tersimpan otomatis.</p>
+        <SoundPanel />
+
+        <p className="pause-note">
+          Waktu dan kesabaran pelanggan berhenti selama istirahat. Progres
+          tersimpan otomatis.
+        </p>
       </motion.div>
     </motion.div>
   );

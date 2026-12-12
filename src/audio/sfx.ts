@@ -1,36 +1,26 @@
 /**
  * Chiptune sound effects synthesized with the Web Audio API: no audio files.
- * Each effect is a few short square/saw "blips".
+ * Each effect is a few short square/saw "blips". Volume and mute live in
+ * the mixer (mixer.ts), shared with the music.
  */
-let ctx: AudioContext | null = null;
+import { audioOut } from "./mixer";
 
-const MUTE_KEY = "toko-muted";
-let muted = (() => {
+type BlipOpts = {
+  type?: OscillatorType;
+  vol?: number;
+  to?: number;
+  delay?: number;
+};
+
+function blip(
+  freq: number,
+  dur: number,
+  { type = "square", vol = 0.05, to, delay = 0 }: BlipOpts = {},
+) {
+  const out = audioOut("sfx");
+  if (!out) return;
   try {
-    return localStorage.getItem(MUTE_KEY) === "1";
-  } catch {
-    return false;
-  }
-})();
-
-export const isMuted = () => muted;
-
-export function setMuted(value: boolean) {
-  muted = value;
-  try {
-    localStorage.setItem(MUTE_KEY, value ? "1" : "0");
-  } catch {
-    // storage blocked: the setting just won't persist
-  }
-}
-
-type BlipOpts = { type?: OscillatorType; vol?: number; to?: number; delay?: number };
-
-function blip(freq: number, dur: number, { type = "square", vol = 0.05, to, delay = 0 }: BlipOpts = {}) {
-  if (muted) return;
-  try {
-    ctx ??= new AudioContext();
-    if (ctx.state === "suspended") void ctx.resume();
+    const { ctx, bus } = out;
     const t = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -39,7 +29,7 @@ function blip(freq: number, dur: number, { type = "square", vol = 0.05, to, dela
     if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
     gain.gain.setValueAtTime(vol, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(gain).connect(bus);
     osc.start(t);
     osc.stop(t + dur + 0.02);
   } catch {
@@ -49,16 +39,17 @@ function blip(freq: number, dur: number, { type = "square", vol = 0.05, to, dela
 
 /** A burst of filtered noise: the crinkle of a plastic bag. */
 function crinkle(dur: number, { vol = 0.08, delay = 0, freq = 3200 } = {}) {
-  if (muted) return;
+  const out = audioOut("sfx");
+  if (!out) return;
   try {
-    ctx ??= new AudioContext();
-    if (ctx.state === "suspended") void ctx.resume();
+    const { ctx, bus } = out;
     const t = ctx.currentTime + delay;
     const len = Math.ceil(ctx.sampleRate * dur);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buf.getChannelData(0);
     // Sparse crackles rather than smooth hiss.
-    for (let i = 0; i < len; i++) data[i] = Math.random() < 0.35 ? Math.random() * 2 - 1 : 0;
+    for (let i = 0; i < len; i++)
+      data[i] = Math.random() < 0.35 ? Math.random() * 2 - 1 : 0;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const filter = ctx.createBiquadFilter();
@@ -68,17 +59,30 @@ function crinkle(dur: number, { vol = 0.08, delay = 0, freq = 3200 } = {}) {
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(vol, t);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(bus);
     src.start(t);
   } catch {
     // no audio available: play silently
   }
 }
 
+let footLeft = false;
+
 export const sfx = {
+  /** One sandal step on the ceramic floor: a soft scuff and a low tap, left and right a little different. */
+  step: () => {
+    footLeft = !footLeft;
+    crinkle(0.045, { vol: 0.06, freq: footLeft ? 700 : 900 });
+    blip(footLeft ? 150 : 170, 0.04, { type: "triangle", vol: 0.05, to: 90 });
+  },
   /** The folding shop gate rattling open. */
   gate: () => {
-    for (let i = 0; i < 9; i++) blip(110 + (i % 3) * 18, 0.05, { type: "sawtooth", vol: 0.035, delay: i * 0.075 });
+    for (let i = 0; i < 9; i++)
+      blip(110 + (i % 3) * 18, 0.05, {
+        type: "sawtooth",
+        vol: 0.035,
+        delay: i * 0.075,
+      });
   },
   /** Something small drops into the kresek. */
   kresek: () => {
@@ -108,7 +112,8 @@ export const sfx = {
     blip(392, 0.07);
     blip(523, 0.09, { delay: 0.07 });
   },
-  happy: () => [523, 659, 784, 1047].forEach((f, i) => blip(f, 0.1, { delay: i * 0.07 })),
+  happy: () =>
+    [523, 659, 784, 1047].forEach((f, i) => blip(f, 0.1, { delay: i * 0.07 })),
   okay: () => {
     blip(523, 0.09);
     blip(494, 0.12, { delay: 0.1 });
@@ -117,9 +122,16 @@ export const sfx = {
     blip(220, 0.14, { type: "sawtooth", to: 160, vol: 0.04 });
     blip(170, 0.2, { type: "sawtooth", to: 100, vol: 0.04, delay: 0.14 });
   },
+  /** The till drawer at the kasir: a ring and a rattle of coins. */
+  till: () => {
+    blip(1568, 0.08, { type: "triangle", vol: 0.05 });
+    blip(2093, 0.16, { type: "triangle", vol: 0.04, delay: 0.07 });
+    crinkle(0.12, { vol: 0.05, freq: 5200, delay: 0.05 });
+  },
   coin: () => {
     blip(988, 0.05, { vol: 0.03 });
     blip(1319, 0.1, { vol: 0.03, delay: 0.05 });
   },
-  start: () => [392, 523, 659, 784].forEach((f, i) => blip(f, 0.08, { delay: i * 0.06 })),
+  start: () =>
+    [392, 523, 659, 784].forEach((f, i) => blip(f, 0.08, { delay: i * 0.06 })),
 };

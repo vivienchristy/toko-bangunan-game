@@ -1,11 +1,10 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import {
   FEET_Y,
   FLOOR_H,
   FLOOR_W,
   floorSprite,
-  standX,
   ZONES,
   zoneCenter,
   zoneOf,
@@ -16,23 +15,12 @@ import { CATEGORIES } from "../game/labels";
 import { isWaiting, type Customer } from "../game/state";
 import { useWidth } from "../hooks/useWidth";
 import { CustomerSlot } from "./CustomerSlot";
+import { keeperClass, type Keeper } from "./keeper";
 
-/** On a phone the shop is wider than the screen: this many CSS pixels per art pixel. */
-const PHONE_ART_PX = 3;
-/** On a desktop the shop fits the width, but takes at most this share of the screen height. */
-const DESKTOP_MAX_H = 0.25;
-
-export type Keeper = {
-  /** Where the shopkeeper is, or is walking to. */
-  at: ZoneId;
-  /** Walking, and how long this walk takes. */
-  walkMs: number;
-  moving: boolean;
-  facing: "left" | "right";
-};
+/** The shop is wider than a phone screen: this many CSS pixels per art pixel. */
+const ART_PX = 3;
 
 type Props = {
-  desktop: boolean;
   keeper: Keeper;
   counter: Customer[];
   slots: number;
@@ -51,10 +39,9 @@ const SIGN: Record<ZoneId, string> = {
 /**
  * The shop floor: the departments along the back wall, the till in the middle
  * with customers behind it, and the shopkeeper walking between them. On a
- * phone the camera follows the shopkeeper; on a desktop the whole shop fits.
+ * phone (the desktop has `ShopMap`), so the camera follows the shopkeeper.
  */
 export function ShopFloor({
-  desktop,
   keeper,
   counter,
   slots,
@@ -66,29 +53,22 @@ export function ShopFloor({
 }: Props) {
   const viewRef = useRef<HTMLDivElement>(null);
   const viewW = useWidth(viewRef);
-  const [viewH, setViewH] = useState(() => window.innerHeight);
-  useEffect(() => {
-    const onResize = () => setViewH(window.innerHeight);
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
-  const art = desktop
-    ? Math.min(viewW / FLOOR_W, (viewH * DESKTOP_MAX_H) / FLOOR_H)
-    : PHONE_ART_PX;
+  const art = ART_PX;
   const stripW = FLOOR_W * art;
 
   // Camera: keep the shopkeeper in the middle, but never show past the walls.
-  const keeperX = standX(keeper.at);
-  const camX = desktop
-    ? (viewW - stripW) / 2
-    : Math.min(
-        0,
-        Math.max(viewW - stripW, viewW / 2 - zoneCenter(keeper.at) * art),
-      );
-  const glide = {
-    duration: keeper.walkMs / 1000,
+  const camX = Math.min(
+    0,
+    Math.max(
+      viewW - stripW,
+      viewW / 2 - zoneCenter(keeper.at ?? "kasir") * art,
+    ),
+  );
+  const camera = {
+    duration: 0.2 + keeper.segMs / 1000,
     ease: [0.45, 0, 0.55, 1] as const,
   };
+  const legs = { duration: keeper.segMs / 1000, ease: "linear" as const };
 
   const px = (n: number) => n * art;
   const kasir = zoneOf("kasir");
@@ -111,7 +91,7 @@ export function ShopFloor({
           }
           initial={false}
           animate={{ x: camX }}
-          transition={glide}
+          transition={camera}
         >
           <img className="floor-layer" src={floorSprite("back").src} alt="" />
 
@@ -163,17 +143,21 @@ export function ShopFloor({
 
           {/* The shopkeeper (you). */}
           <motion.div
-            className={`keeper ${keeper.moving ? "walking" : keeper.at === "kasir" ? "at-till" : "at-rack"} face-${keeper.facing}`}
+            className="keeper"
             style={{
               width: px(STAFF_SIZE.w),
               height: px(STAFF_SIZE.h),
               top: px(FEET_Y - STAFF_SIZE.h),
-              backgroundImage: `url("${staffSheet("boy").src}")`,
             }}
             initial={false}
-            animate={{ x: px(keeperX - STAFF_SIZE.w / 2) }}
-            transition={glide}
-          />
+            animate={{ x: px(keeper.pos.x - STAFF_SIZE.w / 2) }}
+            transition={legs}
+          >
+            <div
+              className={`keeper-sprite ${keeperClass(keeper)}`}
+              style={{ backgroundImage: `url("${staffSheet("boy").src}")` }}
+            />
+          </motion.div>
         </motion.div>
       )}
     </div>

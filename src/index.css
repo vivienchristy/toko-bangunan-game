@@ -1672,7 +1672,7 @@ p.done-tag {
 /* Staff in front of the shop */
 .staff {
   position: absolute;
-  background-size: 500% 100%;
+  background-size: 800% 100%;
   background-position: 0 0;
   image-rendering: pixelated;
   transform-origin: 50% 100%;
@@ -1690,10 +1690,10 @@ p.done-tag {
 }
 @keyframes staff-walk {
   0% {
-    background-position: 25% 0;
+    background-position: 14.286% 0;
   }
   50% {
-    background-position: 50% 0;
+    background-position: 28.571% 0;
   }
 }
 
@@ -1905,30 +1905,18 @@ p.done-tag {
 .keeper {
   position: absolute;
   left: 0;
+  top: 0;
   z-index: 4;
-  background-size: 500% 100%;
-  background-position: 0 0;
-  image-rendering: pixelated;
   pointer-events: none;
 }
-.keeper.at-rack {
-  background-position: 25% 0;
+.keeper-sprite {
+  width: 100%;
+  height: 100%;
+  background-size: 800% 100%;
+  background-position: 0 0;
+  image-rendering: pixelated;
 }
-.keeper.walking {
-  animation: keeper-walk 0.26s steps(1, end) infinite;
-}
-.keeper.face-left.walking {
-  scale: -1 1;
-}
-@keyframes keeper-walk {
-  0% {
-    background-position: 75% 0;
-  }
-  50% {
-    background-position: 100% 0;
-  }
-}
-.store.paused .keeper {
+.store.paused .keeper-sprite {
   animation-play-state: paused;
 }
 
@@ -2022,20 +2010,6 @@ p.done-tag {
 .store.desktop .shelf-item.compact .shelf-sprite {
   height: 40px;
 }
-.store.desktop .basket-bar {
-  flex-direction: row;
-  align-items: stretch;
-  gap: 12px;
-  padding: 10px 16px 12px;
-}
-.store.desktop .basket-panel {
-  flex: 1;
-  min-width: 0;
-}
-.store.desktop .basket-bar > .px-btn.big {
-  width: 260px;
-  align-self: center;
-}
 .rack-panel .wall-row {
   padding: 4px 0 4px;
   gap: 8px;
@@ -2053,3 +2027,115 @@ p.done-tag {
 .rack-panel .shelf-item .tag {
   padding: 2px 6px 3px;
 }
+
+/* The shopkeeper's sprite sheet: 0 front, 1-2 back walk, 3-4 side walk, 5-6 front walk, 7 back. */
+.keeper-sprite.face-down { background-position: 0 0; }
+.keeper-sprite.face-up { background-position: 100.000% 0; }
+.keeper-sprite.face-left, .keeper-sprite.face-right { background-position: 42.857% 0; }
+.keeper-sprite.face-left, .keeper-sprite.walk-left { scale: -1 1; }
+.keeper-sprite.walk-left, .keeper-sprite.walk-right { animation: walk-side 0.26s steps(1, end) infinite; }
+.keeper-sprite.walk-up { animation: walk-up 0.26s steps(1, end) infinite; }
+.keeper-sprite.walk-down { animation: walk-down 0.26s steps(1, end) infinite; }
+@keyframes walk-side { 0% { background-position: 42.857% 0; } 50% { background-position: 57.143% 0; } }
+@keyframes walk-up { 0% { background-position: 14.286% 0; } 50% { background-position: 28.571% 0; } }
+@keyframes walk-down { 0% { background-position: 71.429% 0; } 50% { background-position: 85.714% 0; } }
+
+/* ---------- Desktop: the shop from above, with the work beside it ---------- */
+.desk {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(420px, 1fr);
+}
+.desk-side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: var(--px) solid var(--ink);
+}
+.map-view {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--wood-dark);
+}
+.map-stage { position: relative; isolation: isolate; box-shadow: 0 0 0 var(--px) var(--ink); }
+.map-prop {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.map-prop img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.map-zone { cursor: pointer; }
+.map-zone:hover img { filter: brightness(1.08); }
+.map-zone.here img { filter: drop-shadow(0 0 2px #ffd84a) drop-shadow(0 0 2px #ffd84a); }
+.map-prop .zone-sign { top: calc(var(--art) * -3); pointer-events: none; }
+.prop-kasir .zone-sign { top: calc(var(--art) * -1); }
+.map-owner { pointer-events: none; }
+.map-customers { align-items: end; }
+.map-customers .customer-slot .sprite { width: calc(var(--art) * 21); }
+.map-customers .patience { width: min(60px, calc(var(--art) * 15)); }
+.store.desktop .bubble-row { padding: 10px 12px 8px; }
+.store.desktop .key-help { border-top: var(--px) solid var(--ink); background: var(--wood-dark); color: var(--paper); }
+.rack-map-list { width: 100%; }
+
+/* A customer walking out: their bust on top of walking legs. */
+.walker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.walker img { image-rendering: pixelated; display: block; }
+.walker-bust { position: relative; z-index: 1; }
+.walker-legs { position: relative; width: 100%; height: calc(var(--art) * 12); margin-top: calc(var(--art) * -3); }
+.walker-legs img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.walker-legs .step-b { animation: walker-step 0.32s steps(1, end) infinite; }
+@keyframes walker-step { 0% { opacity: 0; } 50% { opacity: 1; } }
+.store.paused .walker-legs .step-b { animation-play-state: paused; }
+
+/* Paying at the kasir */
+.walker .pay-money { position: absolute; left: 50%; top: 0; margin-left: calc(var(--art) * -3.5); image-rendering: pixelated; z-index: 2; }
+.walker .pay-amount {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: max-content;
+  top: calc(var(--art) * -8);
+  z-index: 3;
+  padding: 2px 6px;
+  font-size: clamp(9px, calc(var(--art) * 2.6), 14px);
+  color: #fff;
+  background: var(--green, #3c9a5f);
+  box-shadow: var(--px-border);
+  white-space: nowrap;
+}
+
+/* Sound settings: in the pause menu, and popping out of the HUD speaker. */
+.hud-sound { position: relative; display: grid; }
+.sound-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  width: 260px;
+  padding: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--px-border), 0 6px 0 rgba(0, 0, 0, 0.3);
+}
+.sound-panel { display: flex; flex-direction: column; gap: 8px; }
+.sound-row { display: grid; grid-template-columns: 58px 1fr 30px; align-items: center; gap: 8px; }
+.sound-label, .sound-value { font-size: 10px; }
+.sound-value { text-align: right; }
+.sound-row input[type="range"] { width: 100%; accent-color: var(--orange); cursor: pointer; }
+.sound-row input:disabled { opacity: 0.4; cursor: default; }
+.sound-panel .px-btn { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; }
+.pause-card .sound-panel { margin-top: 6px; padding-top: 10px; border-top: 2px dashed var(--grey); }

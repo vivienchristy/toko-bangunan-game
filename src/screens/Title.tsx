@@ -107,7 +107,7 @@ export function Title({
               <span className="record-value hud-font">{stats.daysPlayed}</span>
             </div>
             <div className="record">
-              <span className="record-label hud-font">SENANG</span>
+              <span className="record-label hud-font">PELANGGAN SENANG</span>
               <span className="record-value hud-font">
                 {stats.happyCustomers}/{stats.customersServed}
               </span>

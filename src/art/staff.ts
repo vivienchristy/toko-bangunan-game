@@ -1,8 +1,8 @@
 /**
  * The shop's staff, standing in front of the gate before opening. Small
- * full-body sprites (16×28), one sheet per person with five frames:
- * 0 = facing us, 1 and 2 = walking away from us into the shop,
- * 3 and 4 = walking to the right (flip for left).
+ * full-body sprites (16×28), one sheet per person with eight frames:
+ * 0 = facing us, 1 and 2 = walking away from us, 3 and 4 = walking to the
+ * right (flip for left), 5 and 6 = walking towards us, 7 = back turned.
  */
 import {
   cached,
@@ -58,9 +58,10 @@ const LOOKS: Record<StaffId, Look> = {
 const FW = 16;
 const FH = 28;
 
-function frame(look: Look, f: 0 | 1 | 2): Grid {
+/** Front or back view. Pose 0 stands; 1 and 2 are the two walking steps. */
+function frame(look: Look, back: boolean, pose: 0 | 1 | 2): Grid {
   const g = createGrid(FW, FH);
-  const back = f > 0;
+  const f = pose;
   // Legs (two walk poses: apart, together) and shoes.
   const legs =
     f === 1
@@ -159,12 +160,23 @@ function side(look: Look, step: boolean): Grid {
   return g;
 }
 
-/** A 5-frame sheet (80×28) for one person. */
+export const STAFF_FRAMES = 8;
+const FRAMES = [
+  (l: Look) => frame(l, false, 0),
+  (l: Look) => frame(l, true, 1),
+  (l: Look) => frame(l, true, 2),
+  (l: Look) => side(l, false),
+  (l: Look) => side(l, true),
+  (l: Look) => frame(l, false, 1),
+  (l: Look) => frame(l, false, 2),
+  (l: Look) => frame(l, true, 0),
+];
+
+/** An 8-frame sheet (128×28) for one person. */
 export const staffSheet = cached((id: StaffId) => {
-  const sheet = createGrid(FW * 5, FH);
-  ([0, 1, 2, 3, 4] as const).forEach((f) => {
-    const g =
-      f < 3 ? frame(LOOKS[id], f as 0 | 1 | 2) : side(LOOKS[id], f === 4);
+  const sheet = createGrid(FW * STAFF_FRAMES, FH);
+  FRAMES.forEach((draw, f) => {
+    const g = draw(LOOKS[id]);
     for (let y = 0; y < FH; y++)
       for (let x = 0; x < FW; x++)
         sheet.px[y * sheet.w + f * FW + x] = g.px[y * FW + x];

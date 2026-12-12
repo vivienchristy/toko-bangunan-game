@@ -2,14 +2,25 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type Dispatch } from "react";
 import { bagSprite } from "../art/bag";
 import { standX, ZONES, type ZoneId } from "../art/interior";
+import {
+  blocked,
+  MAP_MIN,
+  mapLayout,
+  mapPath,
+  zoneAt,
+  type Pt,
+} from "../art/shopMap";
 import { itemSprite } from "../art/items";
+import { startMusic, stopMusic } from "../audio/music";
 import { sfx } from "../audio/sfx";
 import { BasketBar } from "../components/BasketBar";
 import { Hud } from "../components/Hud";
 import { PauseMenu } from "../components/PauseMenu";
 import { ResultToast } from "../components/ResultToast";
 import { RackMap, RackPanel } from "../components/RackPanel";
-import { ShopFloor, type Keeper } from "../components/ShopFloor";
+import { dirOf, STEP, type Dir, type Keeper } from "../components/keeper";
+import { ShopFloor } from "../components/ShopFloor";
+import { ShopMap } from "../components/ShopMap";
 import { SpeechBubble } from "../components/SpeechBubble";
 import { useIsDesktop } from "../hooks/useIsDesktop";
 import { bagLevel, isBulky } from "../game/bag";
@@ -34,9 +45,19 @@ type Handoff = { key: number; level: 0 | 1 | 2 | 3; from: Point; to: Point };
 /** How often the game loop runs. 10 times a second is smooth enough for bars and clocks. */
 const TICK_MS = 100;
 const TOAST_MS = 3_500;
-/** Walking: a short start-up plus time per art pixel of distance (a rack is 48 wide). */
+/** Walking: a short start-up plus time per art pixel of distance (a strip rack is 48 wide). */
 const WALK_BASE_MS = 160;
 const WALK_MS_PER_PX = 7;
+/** Steering with the arrow keys (desktop): time per art pixel. */
+const STEER_MS_PER_PX = 8;
+/** One footstep sound per walk cycle of the sprite (260 ms), so sound and legs stay in step. */
+const STEP_SOUND_MS = 260;
+const ARROWS: Record<string, Dir> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+};
 
 let flightKey = 0;
 const center = (el: Element): Point => {
@@ -65,20 +86,67 @@ export function Store({ state, dispatch, onRestart }: Props) {
   const locked = !active || state.paused;
   const desktop = useIsDesktop();
 
-  // The shopkeeper walks between the till and the racks. Walking takes real
-  // (game) time, so a smart route matters when customers are waiting.
-  const [keeper, setKeeper] = useState<Keeper>({
+  // The shopkeeper walks between the customers and the racks. Walking takes
+  // real (game) time, so a smart route matters when customers are waiting.
+  // Phone: along the strip of the back wall. Desktop: the aisles of the map.
+  const [mapSize, setMapSize] = useState(MAP_MIN);
+  // Desktop: customers pay at the kasir on their way out, and the score
+  // counts up when their coins land, not the moment the bag is handed over.
+  const atCounterOwed = state.counter.reduce(
+    (sum, c) => sum + Math.max(0, c.result?.total ?? 0),
+    0,
+  );
+  const [paidIn, setPaidIn] = useState(() => score - atCounterOwed);
+  // Start counting from the real score on a new scene or a restarted day.
+  useEffect(() => {
+    setPaidIn(score - atCounterOwed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desktop, state.day]);
+  useEffect(() => {
+    if (score < paidIn) setPaidIn(score - atCounterOwed);
+  }, [score, paidIn, atCounterOwed]);
+  const shownScore = desktop ? Math.min(score, paidIn) : score;
+  const layout = mapLayout(mapSize.w, mapSize.h);
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const spot = (id: ZoneId): Pt =>
+    desktop ? layout.stand[id] : { x: standX(id), y: 0 };
+  /** Which way they face once they're there: at the racks, towards the rack. */
+  const restDir = (id: ZoneId | null, was: Dir): Dir =>
+    id === null ? was : id !== "kasir" ? "up" : desktop ? "right" : "down";
+  const [keeper, setKeeper] = useState<Keeper>(() => ({
     at: "kasir",
-    walkMs: 0,
+    pos: spot("kasir"),
+    dir: restDir("kasir", "down"),
     moving: false,
-    facing: "right",
-  });
+    segMs: 0,
+  }));
   const keeperRef = useRef(keeper);
   keeperRef.current = keeper;
+  /** Where the shopkeeper really is, mid-walk too (the map reports it as they move). */
+  const livePos = useRef<Pt>(keeper.pos);
   const walkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
   useEffect(() => () => clearTimeout(walkTimer.current), []);
+  // A new scene (phone/desktop) or a resized map: stand at the same zone in it.
+  useEffect(() => {
+    clearTimeout(walkTimer.current);
+    setKeeper((k) => {
+      const at = k.at ?? "kasir";
+      const pos = spot(at);
+      livePos.current = pos;
+      return {
+        ...k,
+        at,
+        pos,
+        dir: restDir(at, k.dir),
+        moving: false,
+        segMs: 0,
+      };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [desktop, mapSize.w, mapSize.h]);
   const walkTo = (id: ZoneId, then?: () => void) => {
     const cur = keeperRef.current;
     if (cur.at === id && !cur.moving) {
@@ -86,27 +154,122 @@ export function Store({ state, dispatch, onRestart }: Props) {
       return;
     }
     clearTimeout(walkTimer.current);
-    const dist = Math.abs(standX(id) - standX(cur.at));
-    const walkMs = Math.round(WALK_BASE_MS + dist * WALK_MS_PER_PX);
-    sfx.tap();
-    setKeeper({
-      at: id,
-      walkMs,
-      moving: true,
-      facing: standX(id) < standX(cur.at) ? "left" : "right",
-    });
-    walkTimer.current = setTimeout(() => {
-      setKeeper((k) => ({ ...k, moving: false }));
-      then?.();
-    }, walkMs);
+    stopSteering(false);
+    const to = spot(id);
+    const from = desktop ? livePos.current : cur.pos;
+    const legs = desktop ? mapPath(layout, from, to) : [to];
+    const walkLeg = (i: number, from: Pt) => {
+      const p = legs[i];
+      if (!p) {
+        setKeeper((k) => ({
+          ...k,
+          moving: false,
+          dir: restDir(id, k.dir),
+          segMs: 0,
+        }));
+        then?.();
+        return;
+      }
+      const ms = Math.round(
+        (i === 0 ? WALK_BASE_MS : 0) +
+          (Math.abs(p.x - from.x) + Math.abs(p.y - from.y)) * WALK_MS_PER_PX,
+      );
+      setKeeper({
+        at: id,
+        pos: p,
+        dir: dirOf(from, p),
+        moving: true,
+        segMs: ms,
+      });
+      walkTimer.current = setTimeout(() => walkLeg(i + 1, p), ms);
+    };
+    walkLeg(0, from);
   };
+
+  // Desktop: hold the arrow keys to walk anywhere; furniture and walls block
+  // you. Stop in front of a rack and it opens.
+  const steer = useRef<{ held: Dir[]; raf: number; last: number }>({
+    held: [],
+    raf: 0,
+    last: 0,
+  });
+  const stopSteering = (settle = true) => {
+    const s = steer.current;
+    cancelAnimationFrame(s.raf);
+    s.raf = 0;
+    s.last = 0;
+    if (!settle) return;
+    const at = zoneAt(layoutRef.current, livePos.current);
+    setKeeper((k) => ({
+      ...k,
+      at,
+      pos: livePos.current,
+      moving: false,
+      segMs: 0,
+      dir: restDir(at, k.dir),
+    }));
+  };
+  const steerFrame = (t: number) => {
+    const s = steer.current;
+    const dir = s.held[s.held.length - 1];
+    if (!dir || keys.current.state.paused) {
+      s.held = [];
+      stopSteering();
+      return;
+    }
+    const dt = s.last ? Math.min(50, t - s.last) : 0;
+    s.last = t;
+    const l = layoutRef.current;
+    const p = livePos.current;
+    const v = dt / STEER_MS_PER_PX;
+    const next = { x: p.x + STEP[dir].x * v, y: p.y + STEP[dir].y * v };
+    if (!blocked(l, next)) livePos.current = next;
+    setKeeper({
+      at: zoneAt(l, livePos.current),
+      pos: livePos.current,
+      dir,
+      moving: true,
+      segMs: 0,
+    });
+    s.raf = requestAnimationFrame(steerFrame);
+  };
+  const steerKey = (dir: Dir, down: boolean) => {
+    const s = steer.current;
+    s.held = s.held.filter((d) => d !== dir);
+    if (down) s.held.push(dir);
+    // Let go of the last key: stop right here (don't wait for the next frame).
+    if (!down && !s.held.length && s.raf) stopSteering();
+    if (down && !s.raf) {
+      clearTimeout(walkTimer.current);
+      s.raf = requestAnimationFrame(steerFrame);
+    }
+  };
+  useEffect(() => () => cancelAnimationFrame(steer.current.raf), []);
   const step = (dir: -1 | 1) => {
-    const i = ZONES.findIndex((z) => z.id === keeperRef.current.at);
+    const i = ZONES.findIndex(
+      (z) => z.id === (keeperRef.current.at ?? "kasir"),
+    );
     const next = ZONES[i + dir];
     if (next) walkTo(next.id);
   };
+  // Music while the shop is open; it stops for the pause menu and at closing.
+  const musicOn = !state.paused && !closed;
+  useEffect(() => {
+    if (!musicOn) return;
+    startMusic();
+    return stopMusic;
+  }, [musicOn]);
+
+  // Footsteps while walking, in time with the walk cycle.
+  useEffect(() => {
+    if (!keeper.moving || state.paused) return;
+    sfx.step();
+    const id = setInterval(sfx.step, STEP_SOUND_MS);
+    return () => clearInterval(id);
+  }, [keeper.moving, state.paused]);
   /** The rack the shopkeeper is standing at, if any. */
-  const rack = !keeper.moving && keeper.at !== "kasir" ? keeper.at : null;
+  const rack =
+    !keeper.moving && keeper.at && keeper.at !== "kasir" ? keeper.at : null;
 
   // The game loop: tell the reducer what time it is, many times a second.
   useEffect(() => {
@@ -166,16 +329,27 @@ export function Store({ state, dispatch, onRestart }: Props) {
     select: (uid: number) => void;
     serve: () => void;
     step: (dir: -1 | 1) => void;
+    steerKey: (dir: Dir, down: boolean) => void;
+    desktop: boolean;
   }>({
     state,
     submit: () => {},
     select: () => {},
     serve: () => {},
     step: () => {},
+    steerKey: () => {},
+    desktop: false,
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const { state: s, serve, select, step } = keys.current;
+      const {
+        state: s,
+        serve,
+        select,
+        step,
+        steerKey,
+        desktop: wide,
+      } = keys.current;
       if (e.key === "Escape") {
         dispatch(
           s.paused ? { type: "RESUME", now: Date.now() } : { type: "PAUSE" },
@@ -190,6 +364,9 @@ export function Store({ state, dispatch, onRestart }: Props) {
       if (e.key === "Enter" && !onButton) {
         e.preventDefault();
         serve();
+      } else if (ARROWS[e.key] && wide) {
+        e.preventDefault();
+        if (!e.repeat) steerKey(ARROWS[e.key], true);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         step(e.key === "ArrowLeft" ? -1 : 1);
@@ -205,8 +382,22 @@ export function Store({ state, dispatch, onRestart }: Props) {
         dispatch({ type: "HINT" });
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (ARROWS[e.key]) keys.current.steerKey(ARROWS[e.key], false);
+    };
+    // Letting go of everything when the window loses focus, so no key sticks.
+    const onBlur = () =>
+      (Object.values(ARROWS) as Dir[]).forEach((d) =>
+        keys.current.steerKey(d, false),
+      );
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
   }, [dispatch]);
 
   const add = (itemId: string, from?: Element) => {
@@ -266,11 +457,70 @@ export function Store({ state, dispatch, onRestart }: Props) {
   };
 
   useEffect(() => {
-    keys.current = { state, submit, select, serve, step };
+    keys.current = { state, submit, select, serve, step, steerKey, desktop };
   });
 
   // A customer who is still reacting can stand beside a full counter for a moment.
   const slots = Math.max(state.config.maxAtCounter, state.counter.length);
+
+  const sceneProps = {
+    keeper,
+    counter: state.counter,
+    slots,
+    activeUid: state.activeUid,
+    clock: state.clock,
+    locked: state.paused,
+    onSelect: select,
+    onZone: (id: ZoneId) => walkTo(id),
+  };
+  const bubble = (
+    <SpeechBubble
+      customer={active}
+      slot={0}
+      slots={1}
+      closed={closed}
+      onHint={() => {
+        sfx.hint();
+        dispatch({ type: "HINT" });
+      }}
+    />
+  );
+  const work = (
+    <div className="work">
+      <AnimatePresence mode="wait" initial={false}>
+        {rack ? (
+          <RackPanel
+            key={rack}
+            category={rack}
+            cols={desktop ? 4 : 3}
+            basket={active?.basket ?? {}}
+            locked={locked}
+            onAdd={add}
+            onBack={() => walkTo("kasir")}
+            onWalk={(id) => walkTo(id)}
+          />
+        ) : (
+          <RackMap key="map" desktop={desktop} onWalk={(id) => walkTo(id)} />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {toast && <ResultToast key={toast.key} entry={toast.entry} />}
+      </AnimatePresence>
+    </div>
+  );
+  const basket = (
+    <BasketBar
+      owner={active?.order.customer}
+      ownerUid={state.activeUid}
+      basket={active?.basket ?? {}}
+      locked={locked}
+      compact
+      bagRef={bagRef}
+      onAdd={(id) => add(id)}
+      onRemove={remove}
+      onSubmit={serve}
+    />
+  );
 
   return (
     <div
@@ -279,66 +529,39 @@ export function Store({ state, dispatch, onRestart }: Props) {
       <Hud
         day={state.day}
         timeLeft={timeLeft(state)}
-        score={score}
+        score={shownScore}
         canPause={!state.paused}
         onPause={() => dispatch({ type: "PAUSE" })}
       />
-      <ShopFloor
-        desktop={desktop}
-        keeper={keeper}
-        counter={state.counter}
-        slots={slots}
-        activeUid={state.activeUid}
-        clock={state.clock}
-        locked={state.paused}
-        onSelect={select}
-        onZone={(id) => walkTo(id)}
-      />
-      <SpeechBubble
-        customer={active}
-        slot={0}
-        slots={1}
-        closed={closed}
-        onHint={() => {
-          sfx.hint();
-          dispatch({ type: "HINT" });
-        }}
-      />
-      <div className="work">
-        <AnimatePresence mode="wait" initial={false}>
-          {rack ? (
-            <RackPanel
-              key={rack}
-              category={rack}
-              cols={desktop ? 7 : 3}
-              basket={active?.basket ?? {}}
-              locked={locked}
-              onAdd={add}
-              onBack={() => walkTo("kasir")}
-              onWalk={(id) => walkTo(id)}
-            />
-          ) : (
-            <RackMap key="map" desktop={desktop} onWalk={(id) => walkTo(id)} />
-          )}
-        </AnimatePresence>
-        <AnimatePresence>
-          {toast && <ResultToast key={toast.key} entry={toast.entry} />}
-        </AnimatePresence>
-      </div>
-      <BasketBar
-        owner={active?.order.customer}
-        ownerUid={state.activeUid}
-        basket={active?.basket ?? {}}
-        locked={locked}
-        compact={!desktop}
-        bagRef={bagRef}
-        onAdd={(id) => add(id)}
-        onRemove={remove}
-        onSubmit={serve}
-      />
+      {desktop ? (
+        <div className="desk">
+          <ShopMap
+            {...sceneProps}
+            paused={state.paused}
+            onSize={setMapSize}
+            onPaidIn={(n) => setPaidIn((p) => p + n)}
+            onKeeperAt={(p) => {
+              if (!steer.current.raf) livePos.current = p;
+            }}
+          />
+          <div className="desk-side">
+            {bubble}
+            {work}
+            {basket}
+          </div>
+        </div>
+      ) : (
+        <>
+          <ShopFloor {...sceneProps} />
+          {bubble}
+          {work}
+          {basket}
+        </>
+      )}
       {desktop && (
         <p className="key-help hud-font">
-          ← → JALAN · 1-3 PILIH · ENTER SERAHKAN · H TANYA · ESC JEDA
+          KLIK RAK ATAU ← ↑ → ↓ UNTUK JALAN · 1-3 PILIH · ENTER SERAHKAN · H
+          TANYA · ESC JEDA
         </p>
       )}
 
