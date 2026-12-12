@@ -601,3 +601,396 @@ button { font-family: inherit; color: inherit; }
   line-height: 1;
   box-shadow: var(--px-border);
 }
+
+/* ---------- M2: several customers at the counter ---------- */
+.scene { height: 186px; }
+.sign { top: 6px; font-size: 12px; padding: 5px 12px; }
+.counter { height: 34px; }
+.customers {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 14px;
+  display: grid;
+  align-items: end;
+  gap: 4px;
+  z-index: 3;
+}
+.customer-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.customer-slot:disabled { cursor: default; }
+.customer-slot .sprite { position: relative; z-index: 0; margin-bottom: -20px; }
+.slot-top { height: 22px; display: flex; align-items: flex-end; justify-content: center; width: 86px; }
+.slot-name {
+  position: relative;
+  z-index: 4;
+  max-width: 100%;
+  padding: 3px 5px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: var(--px-border);
+}
+.customer-slot.active .slot-name { background: var(--orange); color: #fff; }
+.customer-slot.active::before {
+  content: "▼";
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--orange);
+  font: 700 12px/1 var(--font-hud);
+  text-shadow: 0 2px 0 var(--orange-dark);
+  animation: bob 0.6s steps(1, end) infinite;
+}
+.customer-slot.done { opacity: 0.95; }
+
+.patience {
+  width: 70px;
+  height: 10px;
+  background: var(--ink);
+  padding: 2px;
+  box-shadow: 0 2px 0 rgba(43, 29, 26, 0.3);
+}
+.patience-fill { height: 100%; transition: width 0.1s linear; }
+.patience.ok .patience-fill { background: #3c9a5f; box-shadow: inset 0 2px 0 #6cc98b; }
+.patience.mid .patience-fill { background: #f2c94c; box-shadow: inset 0 2px 0 #f8e08a; }
+.patience.low .patience-fill { background: #d9483b; box-shadow: inset 0 2px 0 #f08070; }
+.patience.low { animation: blink 0.5s steps(1, end) infinite; }
+@keyframes blink { 50% { opacity: 0.45; } }
+
+.done-tag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 6px;
+  background: #fff;
+  font-size: 9px;
+  line-height: 1.2;
+  box-shadow: var(--px-border);
+  white-space: nowrap;
+}
+.done-tag.happy { color: #2a6e44; }
+.done-tag.okay { color: #b4521c; }
+.done-tag.annoyed, .done-tag.walked { color: #9e2f27; }
+.done-pts { display: inline-flex; align-items: center; gap: 2px; color: var(--ink); }
+p.done-tag { flex-direction: row; font-size: 18px; padding: 0 6px; }
+
+/* The speech bubble now sits under the counter, its tail pointing up at the customer. */
+.bubble-row { position: relative; z-index: 3; padding: 10px 10px 8px; background: var(--wood-dark); }
+.bubble-row .bubble {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  min-height: 52px;
+  transform-origin: var(--tail, 50%) top;
+}
+.bubble-row .bubble::before {
+  left: calc(var(--tail, 50%) - 9px);
+  top: -12px;
+  width: 18px;
+  height: 12px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.bubble-row .bubble::after {
+  left: calc(var(--tail, 50%) - 6px);
+  top: -6px;
+  width: 12px;
+  height: 8px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.bubble-row .bubble.idle { justify-content: center; color: var(--grey-dark); font-style: italic; }
+.bubble-row .bubble.idle::before, .bubble-row .bubble.idle::after { display: none; }
+
+/* HUD clock */
+.hud-clock { display: inline-flex; align-items: center; gap: 4px; }
+.hud-clock.hurry { color: var(--yellow); animation: blink 1s steps(1, end) infinite; }
+.hud-clock.closed { color: #f08070; }
+
+/* Result toast over the top of the shelf */
+.toast {
+  position: absolute;
+  top: 40px;
+  left: 10px;
+  right: 10px;
+  z-index: 20;
+  padding: 8px 10px;
+  background: var(--paper);
+  box-shadow: var(--px-border), 0 6px 0 rgba(43, 29, 26, 0.3);
+  pointer-events: none;
+}
+.toast.happy { border-left: 6px solid #3c9a5f; }
+.toast.okay { border-left: 6px solid var(--orange); }
+.toast.annoyed, .toast.walked { border-left: 6px solid #d9483b; }
+.toast-head { display: flex; align-items: center; gap: 8px; }
+.toast-name { font-weight: 700; flex: 1; }
+.toast-label { font-size: 11px; }
+.toast.happy .toast-label { color: #2a6e44; }
+.toast.okay .toast-label { color: var(--orange-dark); }
+.toast.annoyed .toast-label, .toast.walked .toast-label { color: #9e2f27; }
+.toast-pts { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
+.toast-tip { margin: 4px 0 0; font-size: 13px; color: var(--grey-dark); }
+
+.basket-owner { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary-list li.walked { opacity: 0.75; }
+
+/* ---------- Desktop: the shop laid out around the counter ---------- */
+.store.desktop { background: var(--wall); }
+.shop-floor {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) minmax(440px, 1.75fr) minmax(300px, 1.2fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "left back right"
+    "left center right"
+    "till till till";
+  gap: 12px;
+  padding: 12px 12px 0;
+}
+.wall-left { grid-area: left; min-height: 0; display: flex; }
+.wall-right { grid-area: right; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.wall-back { grid-area: back; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.shop-center { grid-area: center; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+.shop-till { grid-area: till; display: grid; grid-template-columns: 1fr auto; align-items: end; margin: 0 -12px; }
+.shop-till .basket-bar { flex-direction: row; align-items: stretch; gap: 12px; padding: 12px 16px 14px; }
+.shop-till .basket-panel { flex: 1; }
+.shop-till .basket-bar > .px-btn.big { width: 260px; align-self: center; }
+.key-help {
+  position: absolute;
+  right: 20px;
+  bottom: 2px;
+  z-index: 3;
+  margin: 0;
+  font-size: 8px;
+  color: rgba(255, 248, 230, 0.7);
+}
+.shop-till { position: relative; }
+
+/* A department shelf unit */
+.shop-wall { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.wall-sign {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  margin: 0 0 -6px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--sign, var(--orange));
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: var(--px-border), 0 5px 0 rgba(43, 29, 26, 0.3);
+}
+.dept-pipa { --sign: #3d7fb8; }
+.dept-semen { --sign: #77706a; }
+.dept-cat { --sign: #2f9e8f; }
+.dept-paku { --sign: #8a6418; }
+.dept-listrik { --sign: #d9483b; }
+.wall-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 10px 6px;
+  border: 8px solid var(--wood-dark);
+  border-top-width: 10px;
+  box-shadow: inset 0 8px 0 rgba(0, 0, 0, 0.25), 0 6px 0 rgba(43, 29, 26, 0.25);
+  scrollbar-width: thin;
+}
+.wall-row { position: relative; display: grid; gap: 6px; padding: 6px 0 4px; }
+.wall-row .plank { top: 38px; left: -10px; right: -10px; height: 18px; }
+.shelf-item.compact .shelf-sprite { height: 34px; }
+.shelf-item.compact .tag { margin-top: 8px; padding: 2px 4px 3px; }
+.shelf-item.compact .tag-name { font-size: 11px; }
+.shelf-item.compact .badge { right: -12px; top: -8px; }
+@media (hover: hover) {
+  .shelf-item:not(:disabled):hover .shelf-sprite { transform: translateY(-3px); }
+  .shelf-item:not(:disabled):hover .tag { background: #fff; }
+}
+
+/* The counter in the middle of the shop, bigger than on the phone */
+.store.desktop .scene { height: 210px; border: 8px solid var(--wood-dark); border-bottom: 0; }
+.store.desktop .bubble-row { border: 8px solid var(--wood-dark); border-top: 0; }
+.store.desktop .toast { top: auto; bottom: 12px; left: 20px; right: 20px; }
+/* The counter keeps its full height; on short screens the back-wall shelves scroll instead. */
+.shop-floor { grid-template-rows: minmax(0, 1fr) auto auto; }
+.wall-back { min-height: 0; }
+.wall-back .shop-wall { min-height: 0; }
+@media (max-height: 760px) {
+  .store.desktop .scene { height: 176px; }
+  .shop-till .basket-bar { padding-top: 8px; padding-bottom: 10px; }
+  .wall-row .tag-name { font-size: 10px; }
+  .store.desktop .customer-slot .sprite { width: 72px; height: 72px; }
+  .store.desktop .bubble-row .bubble { font-size: 14px; min-height: 0; }
+}
+
+/* ---------- Desktop: title and end-of-day screens ---------- */
+.app.wide { max-width: 1440px; }
+.title-hero, .title-panel { display: contents; }
+
+.title.desktop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "awning awning" "hero panel";
+  align-items: center;
+  gap: 0 40px;
+  padding: 0 48px 24px;
+}
+.title.desktop .awning { grid-area: awning; margin: 0 -48px; height: 48px; }
+.title.desktop .title-hero {
+  grid-area: hero;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.title.desktop .title-panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: rgba(255, 248, 230, 0.6);
+  box-shadow: var(--px-border), 0 8px 0 rgba(43, 29, 26, 0.2);
+}
+.title.desktop .title-sign { padding: 16px 40px 18px; }
+.title.desktop .title-sign span:first-child { font-size: 24px; letter-spacing: 10px; }
+.title.desktop .title-sign span:last-child { font-size: 48px; }
+.title.desktop .title-tag { max-width: 520px; font-size: 20px; }
+.title.desktop .how-to, .title.desktop .records { margin: 0; }
+.title.desktop .how-to { font-size: 16px; }
+.title.desktop .title-actions { margin-top: 0; }
+.title.desktop .title-foot { margin: 0; text-align: center; }
+
+.shop-window {
+  width: min(100%, 560px);
+  padding: 14px 24px 4px;
+  border: 10px solid var(--wood-dark);
+  box-shadow: inset 0 8px 0 rgba(0, 0, 0, 0.25), 0 8px 0 rgba(43, 29, 26, 0.25);
+}
+.window-row {
+  position: relative;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-end;
+  height: 72px;
+}
+.window-row .sprite { position: relative; z-index: 1; margin-bottom: 18px; }
+.window-row .plank { top: auto; bottom: 0; left: -24px; right: -24px; height: 20px; }
+.title.desktop .title-crowd {
+  gap: 12px;
+  margin-top: 4px;
+  padding: 0 24px;
+  border-bottom: 14px solid var(--grey);
+  box-shadow: 0 6px 0 var(--grey-dark);
+}
+
+.summary.desktop { overflow: hidden; }
+.summary.desktop .summary-card {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas: "stats list" "actions list";
+  gap: 16px 32px;
+  min-height: 0;
+  padding: 24px 48px 32px;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+}
+.summary-stats { display: contents; }
+.summary.desktop .summary-stats {
+  grid-area: stats;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  background: rgba(255, 248, 230, 0.7);
+  box-shadow: var(--px-border), 0 8px 0 rgba(43, 29, 26, 0.2);
+}
+.summary.desktop .stars { font-size: 44px; }
+.summary.desktop .summary-total { font-size: 52px; }
+.summary.desktop .summary-actions { grid-area: actions; margin-top: 0; }
+.summary.desktop .summary-list {
+  grid-area: list;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 8px 8px 4px;
+}
+.tally { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tally-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; background: #fff; border-top: 5px solid var(--grey); }
+.tally-item.happy { border-top-color: #3c9a5f; }
+.tally-item.okay { border-top-color: var(--yellow); }
+.tally-item.annoyed, .tally-item.walked { border-top-color: #d9483b; }
+.tally-n { font-size: 20px; font-weight: 700; }
+.tally-label { font-size: 12px; color: var(--grey-dark); }
+.summary.desktop .summary-list {
+  padding: 40px 16px 16px;
+  position: relative;
+  background: rgba(255, 248, 230, 0.7);
+  box-shadow: var(--px-border), 0 8px 0 rgba(43, 29, 26, 0.2);
+}
+.summary.desktop .summary-list::before {
+  content: "PELANGGAN HARI INI";
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  font: 700 11px/1 var(--font-hud);
+  color: var(--grey-dark);
+}
+
+/* ---------- Kresek on the till ---------- */
+.basket-row { display: flex; align-items: flex-end; gap: 8px; }
+.basket-row .basket-strip { flex: 1; min-width: 0; }
+.kresek-area { flex-shrink: 0; display: flex; align-items: flex-end; gap: 2px; }
+.kresek { position: relative; display: flex; flex-direction: column; align-items: center; }
+.kresek-body { transform-origin: 50% 100%; line-height: 0; }
+.kresek-back { position: absolute; left: 0; top: 0; line-height: 0; z-index: 0; }
+.kresek-peek {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  z-index: 1;
+}
+.kresek-body { position: relative; z-index: 2; }
+.kresek-peek-item {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform: translateX(calc(-50% + var(--i) * 16px)) rotate(calc(var(--i) * 12deg));
+  line-height: 0;
+}
+.kresek-area.compact .kresek-peek-item { transform: translateX(calc(-50% + var(--i) * 8px)) rotate(calc(var(--i) * 12deg)); }
+.kresek-bulky { position: relative; line-height: 0; margin-left: -6px; }
+.kresek-bulky-qty {
+  position: absolute;
+  right: -4px;
+  bottom: 0;
+  padding: 2px 4px;
+  background: var(--paper);
+  font-size: 10px;
+  line-height: 1;
+  box-shadow: var(--px-border);
+}

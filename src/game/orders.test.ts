@@ -73,13 +73,19 @@ describe("buildOrder", () => {
 });
 
 describe("buildDay", () => {
-  it("makes a full day of different requests and different customers", () => {
+  it("makes a full day of different requests, with faces spread out", () => {
     for (let seed = 1; seed <= 50; seed++) {
       const day = buildDay(TEMPLATES, seeded(seed));
       expect(day).toHaveLength(CUSTOMERS_PER_DAY);
       expect(new Set(day.map((o) => o.id)).size).toBe(CUSTOMERS_PER_DAY);
-      expect(new Set(day.map((o) => o.avatar)).size).toBe(CUSTOMERS_PER_DAY);
+      for (let i = 1; i < day.length; i++) expect(day[i].avatar, `seed ${seed}`).not.toBe(day[i - 1].avatar);
     }
+  });
+
+  it("can make a long day with a bigger cap per category", () => {
+    const day = buildDay(TEMPLATES, seeded(4), [], 16);
+    expect(day).toHaveLength(16);
+    expect(new Set(day.map((o) => o.id)).size).toBe(16);
   });
 
   it("mixes departments: at most two requests from one category", () => {

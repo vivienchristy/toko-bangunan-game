@@ -1,3 +1,4 @@
+import { bagSprite, type BagKey } from "../art/bag";
 import { AVATAR_IDS, avatarSprite } from "../art/customers";
 import { itemSprite } from "../art/items";
 import { icon, tile, type IconId, type TileId } from "../art/tiles";
@@ -5,6 +6,7 @@ import { Sprite } from "../components/Sprite";
 import { ITEMS } from "../game/state";
 import type { Reaction } from "../game/types";
 
+const BAGS: BagKey[] = ["0:open", "1:open", "2:open", "3:open", "1:tied", "3:tied", "2:back", "2:front"];
 const REACTIONS: Reaction[] = ["happy", "okay", "annoyed"];
 const TILES: TileId[] = ["wall", "plank", "shelfBack", "counter", "awning", "shutter"];
 const ICONS: IconId[] = ["coin", "basket", "soundOn", "soundOff", "pause", "clock", "check", "cross", "bang", "star", "question"];
@@ -21,6 +23,16 @@ export function Gallery() {
           <figure key={item.id}>
             <Sprite sprite={itemSprite(item.id)} scale={4} />
             <figcaption>{item.name}</figcaption>
+          </figure>
+        ))}
+      </div>
+
+      <h2 className="hud-font">Kantong kresek (28×30, ×4)</h2>
+      <div className="gallery-grid">
+        {BAGS.map((k) => (
+          <figure key={k}>
+            <Sprite sprite={bagSprite(k)} scale={4} />
+            <figcaption>{k}</figcaption>
           </figure>
         ))}
       </div>

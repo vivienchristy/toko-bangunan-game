@@ -6,11 +6,11 @@ export const REACTION_LABEL: Record<Reaction, string> = {
   annoyed: "Kesal!",
 };
 
-/** Shelf tabs, in display order. */
-export const CATEGORIES: { id: CategoryId; label: string }[] = [
-  { id: "pipa", label: "PIPA" },
-  { id: "semen", label: "SEMEN" },
-  { id: "cat", label: "CAT" },
-  { id: "paku", label: "PAKU" },
-  { id: "listrik", label: "LISTRIK" },
+/** Departments: `label` for the phone tabs, `title` for the desktop shelf signs. */
+export const CATEGORIES: { id: CategoryId; label: string; title: string }[] = [
+  { id: "pipa", label: "PIPA", title: "PIPA & AIR" },
+  { id: "semen", label: "SEMEN", title: "SEMEN & PASIR" },
+  { id: "cat", label: "CAT", title: "CAT & KUAS" },
+  { id: "paku", label: "PAKU", title: "PAKU & BAUT" },
+  { id: "listrik", label: "LISTRIK", title: "LISTRIK" },
 ];

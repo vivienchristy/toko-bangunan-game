@@ -47,9 +47,54 @@ function blip(freq: number, dur: number, { type = "square", vol = 0.05, to, dela
   }
 }
 
+/** A burst of filtered noise: the crinkle of a plastic bag. */
+function crinkle(dur: number, { vol = 0.08, delay = 0, freq = 3200 } = {}) {
+  if (muted) return;
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === "suspended") void ctx.resume();
+    const t = ctx.currentTime + delay;
+    const len = Math.ceil(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    // Sparse crackles rather than smooth hiss.
+    for (let i = 0; i < len; i++) data[i] = Math.random() < 0.35 ? Math.random() * 2 - 1 : 0;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = freq;
+    filter.Q.value = 0.8;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(t);
+  } catch {
+    // no audio available: play silently
+  }
+}
+
 export const sfx = {
+  /** Something small drops into the kresek. */
+  kresek: () => {
+    crinkle(0.09, { vol: 0.12 });
+    crinkle(0.07, { vol: 0.07, delay: 0.07, freq: 4200 });
+  },
+  /** Something heavy lands on the counter. */
+  thud: () => blip(140, 0.12, { type: "triangle", vol: 0.12, to: 70 }),
+  /** The bag is tied and handed over. */
+  tie: () => {
+    crinkle(0.06, { vol: 0.1 });
+    crinkle(0.06, { vol: 0.1, delay: 0.09, freq: 2600 });
+    crinkle(0.12, { vol: 0.08, delay: 0.18, freq: 3800 });
+  },
   tap: () => blip(880, 0.05),
-  drop: () => blip(620, 0.08, { to: 330 }),
+  /** Shop-door bell: a new customer at the counter. */
+  bell: () => {
+    blip(1319, 0.12, { type: "triangle", vol: 0.06 });
+    blip(1047, 0.18, { type: "triangle", vol: 0.06, delay: 0.12 });
+  },
   remove: () => blip(420, 0.07, { to: 240 }),
   hint: () => {
     blip(500, 0.06);

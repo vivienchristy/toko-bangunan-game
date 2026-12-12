@@ -4,16 +4,16 @@ A casual shop game set in an Indonesian toko bangunan (building-supply store). C
 
 ## Current milestone
 
-**M1c — a whole toko bangunan.** One customer at a time, 6 per day. The shelf has five department tabs (pipa, semen & pasir, cat, paku & baut, listrik). Each day is generated from request templates (`src/game/orders.ts`): 6 requests, at most 2 per department, avoiding yesterday's, each with a random wording, quantities and customer. Everything is pixel art drawn in code (`src/art/`), with the six motion moments and chiptune SFX.
+**M2 — the rush.** A day is 3 minutes of open shop (game clock, `src/game/rush.ts`). Customers arrive on their own (and at once whenever nobody is left waiting, so the counter is never idle), up to 2 at the counter on day 1 and 3 after, each with a patience meter; they walk out (0 points) if it runs out. Tap a customer to serve them; each has their own basket. After closing time no one new comes, and the day ends when the counter is empty. Later days get busier (shorter patience, faster arrivals). Requests come from templates (`src/game/orders.ts`) across five shelf departments. The reducer in `src/game/state.ts` runs the shop on TICK actions; everything random is decided up front in `planDay`, so the reducer stays pure and testable.
 
 Open `#gallery` to see every sprite side by side.
 
-Out of scope until later milestones: multiple customers, patience meters, delivery, money, upgrades, music.
+Out of scope until later milestones: delivery, money, upgrades, music.
 
 ## Rules
 
 - In-game text is Bahasa Indonesia. Code, comments and docs are English.
-- Mobile-first portrait (design at 390×844, must still work on desktop).
+- Mobile-first portrait (design at 390×844). Screens at least 1024×640 get the desktop shop layout (`useIsDesktop`): departments on the left, back and right walls around the counter, plus keyboard shortcuts (1-3, Enter, H, Esc). Check both layouts when changing the store screen. Picked items drop into the customer's red kresek on the till; bulky goods (`BULKY` in `src/game/bag.ts`: sacks, 4 m pipes, tiles, bricks, rebar) stand beside it instead.
 - All content lives in `src/data/*.json`, never hard-coded in components.
 - Never add purchase prices, supplier names or codes, markup, or stock levels. Never commit a raw inventory export.
 - Items and requests use common, generic toko bangunan goods and everyday Indonesian shop talk. No real brands.
@@ -29,7 +29,7 @@ Out of scope until later milestones: multiple customers, patience meters, delive
 ## Commands
 
 - `npm run dev` — local dev server
-- `npm test` — scoring, order-generation and save tests
+- `npm test` — scoring, order-generation, rush and save tests
 - `npm run build` — type-check and build
 
 ## Deploy

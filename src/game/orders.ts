@@ -88,12 +88,25 @@ export function buildOrder(t: ScenarioTemplate, avatar: AvatarId, customer: stri
   };
 }
 
+/** Gives an order to a different face, with one of that face's names. */
+export function recast(order: Scenario, avatar: AvatarId, nameIndex: number): Scenario {
+  const names = NAMES[avatar];
+  return { ...order, avatar, customer: names[nameIndex % names.length] };
+}
+
 /**
- * Picks the day's requests: no repeats within the day, at most two per category
+ * Picks the day's requests: no repeats within the day, a cap per category
  * (so every day mixes the shop's departments), and yesterday's requests only
- * if there aren't enough others. Then gives each request a different customer.
+ * if there aren't enough others. Then casts each request: a face that fits it,
+ * preferring the face seen least recently, and a name not used yet today.
  */
-export function buildDay(templates: ScenarioTemplate[], rng: Rng, yesterday: string[] = []): Scenario[] {
+export function buildDay(
+  templates: ScenarioTemplate[],
+  rng: Rng,
+  yesterday: string[] = [],
+  count = CUSTOMERS_PER_DAY,
+): Scenario[] {
+  const cap = Math.max(MAX_PER_CATEGORY, Math.ceil(count / 5));
   const fresh = shuffle(templates.filter((t) => !yesterday.includes(t.id)), rng);
   const repeats = shuffle(templates.filter((t) => yesterday.includes(t.id)), rng);
   const perCategory: Record<string, number> = {};
@@ -101,27 +114,24 @@ export function buildDay(templates: ScenarioTemplate[], rng: Rng, yesterday: str
 
   for (const relaxed of [false, true]) {
     for (const t of [...fresh, ...repeats]) {
-      if (chosen.length === CUSTOMERS_PER_DAY) break;
+      if (chosen.length === count) break;
       if (chosen.includes(t)) continue;
-      if (!relaxed && (perCategory[t.category] ?? 0) >= MAX_PER_CATEGORY) continue;
+      if (!relaxed && (perCategory[t.category] ?? 0) >= cap) continue;
       chosen.push(t);
       perCategory[t.category] = (perCategory[t.category] ?? 0) + 1;
     }
   }
 
-  // Requests with the fewest possible customers choose first, so they always get one who fits.
-  const order = [...chosen].sort((a, b) => (a.who?.length ?? 99) - (b.who?.length ?? 99));
-  const free = new Set(shuffle(AVATAR_IDS, rng));
-  const assigned = new Map<ScenarioTemplate, AvatarId>();
-  for (const t of order) {
-    const fits = [...free].filter((a) => !t.who || t.who.includes(a));
-    const avatar = fits[0] ?? pick(t.who ?? AVATAR_IDS, rng);
-    free.delete(avatar);
-    assigned.set(t, avatar);
-  }
-
-  return chosen.map((t) => {
-    const avatar = assigned.get(t)!;
-    return buildOrder(t, avatar, pick(NAMES[avatar], rng), rng);
+  // Walk the day in order; each request takes the fitting face that was used longest ago.
+  const lastUsed = new Map<AvatarId, number>(shuffle(AVATAR_IDS, rng).map((a, i) => [a, -100 + i]));
+  const usedNames = new Set<string>();
+  return chosen.map((t, i) => {
+    const fits = (t.who ?? AVATAR_IDS).filter((a) => AVATAR_IDS.includes(a));
+    const avatar = fits.reduce((best, a) => (lastUsed.get(a)! < lastUsed.get(best)! ? a : best), fits[0]);
+    lastUsed.set(avatar, i);
+    const names = shuffle(NAMES[avatar], rng);
+    const name = names.find((n) => !usedNames.has(n)) ?? names[0];
+    usedNames.add(name);
+    return buildOrder(t, avatar, name, rng);
   });
 }

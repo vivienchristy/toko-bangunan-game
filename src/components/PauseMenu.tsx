@@ -5,15 +5,15 @@ import { DUR, EASE } from "../motion/tokens";
 import { Sprite } from "./Sprite";
 
 type Props = {
-  position: number;
-  count: number;
+  /** e.g. "SISA 1:35" */
+  status: string;
   score: number;
   onResume: () => void;
   onRestart: () => void;
   onQuit: () => void;
 };
 
-export function PauseMenu({ position, count, score, onResume, onRestart, onQuit }: Props) {
+export function PauseMenu({ status, score, onResume, onRestart, onQuit }: Props) {
   // Restarting throws the day away, so it takes a second tap to confirm.
   const [confirmRestart, setConfirmRestart] = useState(false);
 
@@ -34,7 +34,7 @@ export function PauseMenu({ position, count, score, onResume, onRestart, onQuit 
       >
         <h2 className="pause-title hud-font">ISTIRAHAT DULU</h2>
         <p className="pause-status hud-font">
-          PELANGGAN {position}/{count}
+          {status}
           <span className="pause-coins">
             <Sprite sprite={icon("coin")} scale={2} />
             {score}
@@ -54,7 +54,7 @@ export function PauseMenu({ position, count, score, onResume, onRestart, onQuit 
           KELUAR KE MENU
         </button>
 
-        <p className="pause-note">Progres tersimpan otomatis. Kamu bisa lanjut lagi dari menu.</p>
+        <p className="pause-note">Waktu dan kesabaran pelanggan berhenti selama istirahat. Progres tersimpan otomatis.</p>
       </motion.div>
     </motion.div>
   );

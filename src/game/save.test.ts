@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildDay } from "./orders";
+import { planDay } from "./rush";
 import { emptyStats, fromSavedDay, parseStats, recordDay, toSavedDay } from "./save";
 import { initialState, reducer, TEMPLATES, type GameState } from "./state";
 import type { ScoreResult } from "./types";
 
-const ids = buildDay(TEMPLATES, () => 0.42);
 const T0 = 1_000_000;
+const plan = planDay(TEMPLATES, 1, () => 0.42);
 
 function startDay(): GameState {
-  return reducer(initialState, { type: "START", queue: ids, now: T0 });
+  return reducer(initialState, { type: "START", plan, day: 1, now: T0 });
 }
 
 const result = (total: number, reaction: ScoreResult["reaction"] = "happy"): ScoreResult => ({
@@ -20,78 +20,59 @@ const result = (total: number, reaction: ScoreResult["reaction"] = "happy"): Sco
   reaction,
 });
 
-describe("pause and resume", () => {
-  it("ignores gameplay while paused", () => {
-    let s = reducer(startDay(), { type: "PAUSE", now: T0 + 1000 });
-    s = reducer(s, { type: "ADD", itemId: "lem" });
-    expect(s.basket).toEqual({});
-  });
-
-  it("doesn't count paused time against the order timer", () => {
-    let s = startDay();
-    s = reducer(s, { type: "PAUSE", now: T0 + 5_000 });
-    s = reducer(s, { type: "RESUME", now: T0 + 65_000 });
-    expect(s.paused).toBe(false);
-    // 60s of pause pushed the start forward: only 5s have counted so far
-    expect(T0 + 65_000 - s.startedAt).toBe(5_000);
-  });
-
-  it("quits to the title from a day", () => {
-    const s = reducer(startDay(), { type: "QUIT" });
-    expect(s.phase).toBe("title");
-  });
-
-  it("goes back to the title from the end-of-day summary", () => {
-    const summary: GameState = { ...startDay(), phase: "summary" };
-    expect(reducer(summary, { type: "QUIT" }).phase).toBe("title");
-  });
-});
+/** Saved data goes through JSON, like localStorage. */
+const roundTrip = (s: GameState) => JSON.parse(JSON.stringify(toSavedDay(s)));
 
 describe("saving the day", () => {
-  it("round-trips a day and keeps the timer where it stopped", () => {
+  it("round-trips an open shop: clock, counter and baskets", () => {
     let s = startDay();
+    for (let t = 1; t <= 50; t++) s = reducer(s, { type: "TICK", now: T0 + t * 100 });
     s = reducer(s, { type: "ADD", itemId: "lem" });
-    const saved = toSavedDay(s, T0 + 12_000)!;
-    const json = JSON.parse(JSON.stringify(saved));
 
-    const loaded = fromSavedDay(json, T0 + 500_000)!;
-    expect(loaded.phase).toBe("serving");
-    expect(loaded.basket).toEqual({ lem: 1 });
-    expect(loaded.queue).toEqual(ids);
-    expect(T0 + 500_000 - loaded.startedAt).toBe(12_000);
+    const loaded = fromSavedDay(roundTrip(s), T0 + 999_999)!;
+    expect(loaded.clock).toBe(s.clock);
+    expect(loaded.counter[0].basket).toEqual({ lem: 1 });
+    expect(loaded.upcoming).toEqual(s.upcoming);
   });
 
-  it("saves a paused day with the clock stopped at the pause", () => {
-    let s = startDay();
-    s = reducer(s, { type: "PAUSE", now: T0 + 7_000 });
-    expect(toSavedDay(s, T0 + 90_000)!.elapsedMs).toBe(7_000);
+  it("loads paused, without counting the time the game was closed", () => {
+    const loaded = fromSavedDay(roundTrip(startDay()), T0 + 500_000)!;
+    expect(loaded.paused).toBe(true);
+    const resumed = reducer(reducer(loaded, { type: "RESUME", now: T0 + 500_000 }), { type: "TICK", now: T0 + 500_100 });
+    expect(resumed.clock).toBe(100);
   });
 
-  it("doesn't save outside a day", () => {
-    expect(toSavedDay(initialState, T0)).toBeNull();
+  it("doesn't save outside an open shop", () => {
+    expect(toSavedDay(initialState)).toBeNull();
   });
 
   it("rejects damaged or outdated saves", () => {
-    const good = toSavedDay(startDay(), T0)!;
+    const good = roundTrip(startDay());
+    expect(fromSavedDay(good, T0)).not.toBeNull();
     expect(fromSavedDay(null, T0)).toBeNull();
     expect(fromSavedDay("nonsense", T0)).toBeNull();
-    expect(fromSavedDay({ ...good, v: 3 }, T0)).toBeNull(); // unknown newer format
-    expect(fromSavedDay({ ...good, v: 1 }, T0)).toBeNull(); // old format
-    expect(fromSavedDay({ ...good, queue: [{ ...ids[0], id: "deleted-request" }] }, T0)).toBeNull();
-    const badSlot = { ...ids[0], slots: [{ accept: ["deleted-item"], qty: 1 }] };
-    expect(fromSavedDay({ ...good, queue: [badSlot] }, T0)).toBeNull();
-    expect(fromSavedDay({ ...good, basket: { "deleted-item": 1 } }, T0)).toBeNull();
-    expect(fromSavedDay({ ...good, index: 99 }, T0)).toBeNull();
-    expect(fromSavedDay({ ...good, results: [result(10)] }, T0)).toBeNull(); // results don't match index
+    expect(fromSavedDay({ ...good, v: 2 }, T0)).toBeNull(); // older format
+    expect(fromSavedDay({ ...good, state: { ...good.state, clock: -5 } }, T0)).toBeNull();
+    const deletedRequest = { ...good.state, upcoming: [{ ...good.state.upcoming[0], id: "deleted-request" }] };
+    expect(fromSavedDay({ ...good, state: deletedRequest }, T0)).toBeNull();
+    const badBasket = { ...good.state, counter: [{ ...good.state.counter[0], basket: { "deleted-item": 1 } }] };
+    expect(fromSavedDay({ ...good, state: badBasket }, T0)).toBeNull();
+  });
+});
+
+describe("quitting", () => {
+  it("goes back to the title from an open shop or the summary", () => {
+    expect(reducer(startDay(), { type: "QUIT" }).phase).toBe("title");
+    expect(reducer({ ...startDay(), phase: "summary" }, { type: "QUIT" }).phase).toBe("title");
   });
 });
 
 describe("stats", () => {
-  const day = [result(30, "happy"), result(10, "annoyed")];
+  const day = [result(30, "happy"), result(10, "annoyed"), null];
 
-  it("records a finished day", () => {
+  it("records a finished day, counting walk-outs as customers but not as points", () => {
     const r = recordDay(emptyStats, 42, day);
-    expect(r.stats).toMatchObject({ bestScore: 40, daysPlayed: 1, customersServed: 2, happyCustomers: 1 });
+    expect(r.stats).toMatchObject({ bestScore: 40, daysPlayed: 1, customersServed: 3, happyCustomers: 1 });
     expect(r.newBest).toBe(true);
   });
 
