@@ -368,24 +368,6 @@ button { font-family: inherit; color: inherit; }
   padding: 0 16px calc(16px + env(safe-area-inset-bottom));
   overflow: hidden;
 }
-.awning { align-self: stretch; margin: 0 -16px; height: 36px; flex-shrink: 0; box-shadow: 0 6px 0 rgba(43, 29, 26, 0.2); }
-.title-sign {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-top: 12px;
-  padding: 12px 24px 14px;
-  color: var(--paper);
-  text-shadow: 0 3px 0 var(--wood-dark);
-  box-shadow: var(--px-border), 0 8px 0 rgba(43, 29, 26, 0.25);
-}
-.title-sign span:first-child { font-size: 18px; letter-spacing: 6px; }
-.title-sign span:last-child { font-size: 30px; font-weight: 700; }
-.title-tag { max-width: 300px; text-align: center; font-size: 17px; line-height: 1.3; }
-.title-display { position: relative; width: 100%; display: flex; justify-content: center; margin-top: 4px; }
-.title-shelf { position: relative; z-index: 1; display: flex; gap: 10px; align-items: flex-end; }
-.title-display .plank { top: auto; bottom: -22px; left: 10%; right: 10%; }
-.title-crowd { display: flex; gap: 4px; align-items: flex-end; margin-top: 28px; }
 .how-to {
   align-self: stretch;
   list-style: none;
@@ -543,10 +525,10 @@ button { font-family: inherit; color: inherit; }
   background: var(--paper);
   box-shadow: var(--px-border), 0 6px 0 rgba(43, 29, 26, 0.2);
 }
-.record { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; }
+.record { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px 4px; text-align: center; }
 .record + .record { border-left: 2px dashed var(--grey); }
-.record-label { font-size: 10px; color: var(--grey-dark); }
-.record-value { display: flex; align-items: center; gap: 4px; font-size: 18px; font-weight: 700; }
+.record-label { font-size: 12px; color: var(--grey-dark); }
+.record-value { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 22px; font-weight: 700; }
 
 /* ---------- Summary: records ---------- */
 .closed-sign { display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -842,65 +824,12 @@ p.done-tag { flex-direction: row; font-size: 18px; padding: 0 6px; }
 
 /* ---------- Desktop: title and end-of-day screens ---------- */
 .app.wide { max-width: 1440px; }
-.title-hero, .title-panel { display: contents; }
 
-.title.desktop {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "awning awning" "hero panel";
-  align-items: center;
-  gap: 0 40px;
-  padding: 0 48px 24px;
-}
-.title.desktop .awning { grid-area: awning; margin: 0 -48px; height: 48px; }
-.title.desktop .title-hero {
-  grid-area: hero;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-}
-.title.desktop .title-panel {
-  grid-area: panel;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-  background: rgba(255, 248, 230, 0.6);
-  box-shadow: var(--px-border), 0 8px 0 rgba(43, 29, 26, 0.2);
-}
-.title.desktop .title-sign { padding: 16px 40px 18px; }
-.title.desktop .title-sign span:first-child { font-size: 24px; letter-spacing: 10px; }
-.title.desktop .title-sign span:last-child { font-size: 48px; }
-.title.desktop .title-tag { max-width: 520px; font-size: 20px; }
 .title.desktop .how-to, .title.desktop .records { margin: 0; }
 .title.desktop .how-to { font-size: 16px; }
 .title.desktop .title-actions { margin-top: 0; }
 .title.desktop .title-foot { margin: 0; text-align: center; }
 
-.shop-window {
-  width: min(100%, 560px);
-  padding: 14px 24px 4px;
-  border: 10px solid var(--wood-dark);
-  box-shadow: inset 0 8px 0 rgba(0, 0, 0, 0.25), 0 8px 0 rgba(43, 29, 26, 0.25);
-}
-.window-row {
-  position: relative;
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-end;
-  height: 72px;
-}
-.window-row .sprite { position: relative; z-index: 1; margin-bottom: 18px; }
-.window-row .plank { top: auto; bottom: 0; left: -24px; right: -24px; height: 20px; }
-.title.desktop .title-crowd {
-  gap: 12px;
-  margin-top: 4px;
-  padding: 0 24px;
-  border-bottom: 14px solid var(--grey);
-  box-shadow: 0 6px 0 var(--grey-dark);
-}
 
 .summary.desktop { overflow: hidden; }
 .summary.desktop .summary-card {
@@ -994,3 +923,138 @@ p.done-tag { flex-direction: row; font-size: 18px; padding: 0 6px; }
   line-height: 1;
   box-shadow: var(--px-border);
 }
+
+/* ---------- Home: the shopfront ---------- */
+.title.front-page {
+  gap: 0;
+  padding: 0;
+  align-items: stretch;
+  background: linear-gradient(#a9d6f0, #e2f2fa 60%);
+}
+.front-stage { position: relative; display: flex; justify-content: center; align-items: flex-end; }
+.front { position: relative; width: 100%; container-type: inline-size; }
+.front-art, .front-prop { position: absolute; image-rendering: pixelated; }
+.front-art { inset: 0; width: 100%; height: 100%; }
+.front-prop.sway { transform-origin: 50% 100%; animation: sway 3s ease-in-out infinite; }
+@keyframes sway { 50% { transform: rotate(2deg); } }
+
+.gate-frame { position: absolute; display: flex; overflow: hidden; }
+.gate {
+  flex: 1;
+  background: repeating-linear-gradient(90deg, #c9ad5b 0 3px, #e0c879 3px 5px, #8a7433 5px 8px);
+  box-shadow: inset 0 -4px 0 #5e4a1c, inset 0 3px 0 #8a7433;
+}
+.gate-left { transform-origin: 0 50%; }
+.gate-right { transform-origin: 100% 50%; }
+
+.front-sign {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1;
+  font-family: var(--font-body);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.front-sign.shop { padding-left: calc(var(--sign) * 21cqw); padding-right: calc(var(--sign) * 3cqw); gap: calc(var(--sign) * 1.5cqw); }
+.front-sign.shop .sign-toko { position: absolute; left: 21%; top: 9%; font-size: calc(var(--sign) * 4.4cqw); color: #2a6e44; }
+.front-sign.shop .sign-name { margin-top: calc(var(--sign) * 3cqw); font-size: calc(var(--sign) * 5cqw); color: #c0322a; }
+.front-sign.shop .sign-sub { font-size: calc(var(--sign) * 2.9cqw); color: #2a6e44; }
+.front-sign.store { align-items: center; gap: calc(var(--sign) * 1.5cqw); padding-bottom: calc(var(--sign) * 1cqw); }
+.front-sign.store .sign-name { font-family: var(--font-hud); font-size: calc(var(--sign) * 5.6cqw); color: #f8d872; text-shadow: 0 calc(var(--sign) * 0.6cqw) 0 #7a1d17; }
+.front-sign.store .sign-sub { font-size: calc(var(--sign) * 3.4cqw); color: #fff3d0; }
+
+.front-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  background: #77706a;
+  color: #fff8e6;
+}
+.front-tag { margin: 0; text-align: center; font-size: 15px; line-height: 1.3; }
+.front-panel .how-to, .front-panel .records { margin: 0; color: var(--ink); }
+.front-panel .title-foot { margin: 0; text-align: center; color: rgba(255, 248, 230, 0.6); }
+
+/* Desktop: the whole ruko across the screen, the menu on the road below. */
+.title.front-page.desktop { display: flex; flex-direction: column; }
+.front-page.desktop .front-stage { flex: 1; min-height: 0; container-type: size; }
+.front-page.desktop .front { width: min(100cqw, 150cqh); }
+.front-page.desktop .front-panel {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  grid-template-areas: "tag tag" "info actions" "foot foot";
+  align-items: center;
+  gap: 10px 24px;
+  padding: 14px max(24px, calc((100% - 980px) / 2)) 16px;
+}
+.front-page.desktop .front-tag { grid-area: tag; font-size: 17px; }
+.front-page.desktop .how-to, .front-page.desktop .records { grid-area: info; }
+.front-page.desktop .title-actions { grid-area: actions; margin: 0; }
+.front-page.desktop .title-foot { grid-area: foot; }
+.front-page.desktop .records { align-self: stretch; }
+.front-page.desktop .record-label { font-size: 14px; }
+.front-page.desktop .record-value { font-size: 30px; }
+
+/* Staff in front of the shop */
+.staff {
+  position: absolute;
+  background-size: 300% 100%;
+  background-position: 0 0;
+  image-rendering: pixelated;
+  transform-origin: 50% 100%;
+}
+.staff.idle { animation: staff-idle 1.6s steps(1, end) infinite; }
+.staff.walking { animation: staff-walk 0.28s steps(1, end) infinite; }
+@keyframes staff-idle { 50% { translate: 0 -2%; } }
+@keyframes staff-walk { 0% { background-position: 50% 0; } 50% { background-position: 100% 0; } }
+
+/* Game-cover title */
+.game-logo {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 8px;
+  text-align: center;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.game-logo.leaving { opacity: 0; transform: translateY(-12px); }
+.logo-title { margin: 0; display: flex; flex-direction: column; align-items: center; line-height: 0.9; font-weight: 700; }
+.logo-kicker, .logo-main {
+  color: #ffd84a;
+  /* Pixel outline, then the letters extruded downwards like a 3D block. */
+  text-shadow:
+    0.05em 0 0 #2b1d1a, -0.05em 0 0 #2b1d1a, 0 -0.05em 0 #2b1d1a, 0 0.05em 0 #2b1d1a,
+    0.05em 0.05em 0 #2b1d1a, -0.05em 0.05em 0 #2b1d1a, 0.05em -0.05em 0 #2b1d1a, -0.05em -0.05em 0 #2b1d1a,
+    0 0.1em 0 #e8762b, 0.05em 0.1em 0 #2b1d1a, -0.05em 0.1em 0 #2b1d1a,
+    0 0.15em 0 #b4521c, 0.05em 0.15em 0 #2b1d1a, -0.05em 0.15em 0 #2b1d1a,
+    0 0.2em 0 #8a3a12, 0.05em 0.2em 0 #2b1d1a, -0.05em 0.2em 0 #2b1d1a,
+    0 0.25em 0 #2b1d1a,
+    0 0.38em 0 rgba(43, 29, 26, 0.25);
+}
+.logo-kicker { font-size: 26px; letter-spacing: 0.3em; color: #fff8e6; margin-bottom: 0.25em; }
+.logo-main { font-size: 46px; letter-spacing: 0.04em; }
+.logo-desc {
+  margin: 8px 0 0;
+  max-width: 340px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: var(--px-border), 0 5px 0 rgba(43, 29, 26, 0.25);
+}
+.front-stage { flex-direction: column; align-items: stretch; }
+
+/* Desktop: the title sits over the upper floor, scaled with the building. */
+.front-page.desktop .front-stage { flex-direction: row; align-items: flex-end; }
+.front .game-logo { position: absolute; left: 0; right: 0; top: 4.5%; padding: 0; gap: 1.2cqw; }
+.front .logo-kicker { font-size: 3.4cqw; }
+.front .logo-main { font-size: 7.6cqw; }
+.front .logo-desc { margin-top: 1.6cqw; max-width: 46cqw; font-size: max(13px, 1.25cqw); padding: 0.8cqw 1.4cqw; }

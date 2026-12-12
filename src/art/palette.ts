@@ -49,6 +49,21 @@ export const PALETTE: Record<string, string> = {
   V: "#dccbad",
   // sand (pairs with z and c for a sand ramp)
   x: "#efd9a6",
+  // ruko shopfront
+  A: "#f1c27d", // painted wall yellow
+  E: "#d9a35e", // yellow in shade
+  I: "#7d8fd8", // periwinkle wall blue
+  i: "#5c6db8", // blue in shade
+  j: "#b9c6f2", // pastel blue
+  J: "#34445a", // window glass
+  K: "#3d302b", // shop interior shadow
+  N: "#c9ad5b", // folding gate brass
+  P: "#8a7433", // gate fold shadow
+  Q: "#a8d8a0", // pastel green / leaf highlight
+  U: "#dedad2", // pavement
+  v: "#b8b2a8", // pavement joints
+  X: "#a6e03a", // wheelbarrow lime
+  Z: "#2f62c9", // water tank blue
 };
 
 export const RAMP = {
@@ -59,4 +74,6 @@ export const RAMP = {
   orange: ["u", "o", "O"],
   gold: ["y", "y", "Y"],
   sand: ["x", "z", "c"],
+  tank: ["j", "Z", "n"],
+  lime: ["X", "X", "m"],
 } as const;

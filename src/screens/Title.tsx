@@ -1,21 +1,11 @@
-import { motion } from "motion/react";
 import { useState } from "react";
-import { AVATAR_IDS, avatarSprite } from "../art/customers";
-import { itemSprite } from "../art/items";
-import { icon, tileBg } from "../art/tiles";
+import { icon } from "../art/tiles";
+import { sfx } from "../audio/sfx";
+import { Shopfront } from "../components/Shopfront";
 import { Sprite } from "../components/Sprite";
 import { formatClock } from "../game/rush";
 import { dayPreview, type Stats } from "../game/save";
 import type { GameState } from "../game/state";
-import { DUR, EASE } from "../motion/tokens";
-
-const DISPLAY = ["semen", "cat-tembok", "kran-1/2", "lampu", "kuas"];
-/** The desktop shop window: one plank per row, a mix of every department. */
-const WINDOW = [
-  ["pipa-3/4", "knee-1/2", "tee-1/2", "kran-1/2", "stopkran-1/2", "lem"],
-  ["semen", "pasir", "bata", "keramik", "cat-tembok", "roller"],
-  ["kuas", "paku", "engsel", "kabel", "saklar", "lampu"],
-];
 
 type Props = {
   savedDay: GameState | null;
@@ -25,6 +15,7 @@ type Props = {
   desktop: boolean;
 };
 
+/** Home: the shop seen from the street. Opening the day rolls the gate open and walks you in. */
 export function Title({
   savedDay,
   stats,
@@ -36,80 +27,44 @@ export function Title({
   const firstTime = stats.daysPlayed === 0 && !savedDay;
   // Starting over discards the saved day, so it takes a second tap to confirm.
   const [confirmNew, setConfirmNew] = useState(false);
+  const [opening, setOpening] = useState<null | (() => void)>(null);
+
+  const enter = (go: () => void) => {
+    if (opening) return;
+    sfx.gate();
+    setOpening(() => go);
+  };
   const newDay = () =>
-    preview && !confirmNew ? setConfirmNew(true) : onNewDay();
+    preview && !confirmNew ? setConfirmNew(true) : enter(onNewDay);
+
+  // Game-cover title: big extruded letters, with what the game is about under it.
+  const logo = (
+    <div className={`game-logo ${opening ? "leaving" : ""}`}>
+      <h1 className="logo-title hud-font">
+        <span className="logo-kicker">TOKO</span>
+        <span className="logo-main">BANGUNAN</span>
+      </h1>
+      <p className="logo-desc">
+        Jadi penjaga toko bangunan! Pahami maunya pelanggan, ambil barang yang
+        tepat dari rak, dan serahkan sebelum mereka kesal.
+      </p>
+    </div>
+  );
 
   return (
-    <section
-      className={`title ${desktop ? "desktop" : ""}`}
-      style={tileBg("wall")}
-    >
-      <div className="awning" style={tileBg("awning")} />
-
-      <div className="title-hero">
-        <motion.div
-          className="title-sign"
-          style={tileBg("plank", 3)}
-          initial={{ y: -40, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: DUR.enter * 1.5, ease: EASE.snap }}
+    <section className={`title front-page ${desktop ? "desktop" : ""}`}>
+      <div className="front-stage">
+        {!desktop && logo}
+        <Shopfront
+          variant={desktop ? 2 : 1}
+          opening={!!opening}
+          onEntered={() => opening?.()}
         >
-          <span className="hud-font">TOKO</span>
-          <span className="hud-font">BANGUNAN</span>
-        </motion.div>
-
-        <p className="title-tag">
-          Pahami maunya pelanggan, siapkan barangnya, jangan ada yang kelupaan.
-        </p>
-
-        {desktop ? (
-          <div className="shop-window" style={tileBg("shelfBack")}>
-            {WINDOW.map((row, r) => (
-              <div className="window-row" key={r}>
-                <div className="plank" style={tileBg("plank")} />
-                {row.map((id) => (
-                  <Sprite key={id} sprite={itemSprite(id)} scale={3} />
-                ))}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="title-display">
-            <div className="title-shelf">
-              {DISPLAY.map((id) => (
-                <Sprite key={id} sprite={itemSprite(id)} scale={3} />
-              ))}
-            </div>
-            <div className="plank" style={tileBg("plank")} />
-          </div>
-        )}
-
-        <div className="title-crowd">
-          {(desktop ? AVATAR_IDS : (["darto", "sri", "joko"] as const)).map(
-            (id, i) => (
-              <motion.div
-                key={id}
-                className="bob"
-                style={{ animationDelay: `${i * 0.3}s` }}
-                initial={{ x: -200 }}
-                animate={{ x: 0 }}
-                transition={{
-                  duration: DUR.enter * 2,
-                  ease: EASE.reveal,
-                  delay: 0.2 + i * 0.12,
-                }}
-              >
-                <Sprite
-                  sprite={avatarSprite(id, "happy")}
-                  scale={desktop ? 4 : 3}
-                />
-              </motion.div>
-            ),
-          )}
-        </div>
+          {desktop && logo}
+        </Shopfront>
       </div>
 
-      <div className="title-panel">
+      <div className="front-panel">
         {stats.daysPlayed === 0 ? (
           <ol className="how-to">
             <li>
@@ -148,7 +103,11 @@ export function Title({
 
         <div className="title-actions">
           {preview && (
-            <button className="px-btn primary big blink" onClick={onContinue}>
+            <button
+              className="px-btn primary big blink"
+              onClick={() => enter(onContinue)}
+              disabled={!!opening}
+            >
               ▸ LANJUTKAN HARI
               <span className="btn-sub">
                 Sisa {formatClock(preview.timeLeft)} · {preview.score} koin
@@ -158,6 +117,7 @@ export function Title({
           <button
             className={`px-btn big ${preview ? (confirmNew ? "danger" : "") : "primary blink"}`}
             onClick={newDay}
+            disabled={!!opening}
           >
             {preview
               ? confirmNew

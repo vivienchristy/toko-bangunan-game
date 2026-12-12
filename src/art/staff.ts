@@ -1,0 +1,135 @@
+/**
+ * The shop's staff, standing in front of the gate before opening. Small
+ * full-body sprites (16×28), one sheet per person with three frames:
+ * 0 = facing us, 1 and 2 = walking away from us into the shop.
+ */
+import {
+  cached,
+  createGrid,
+  ellipse,
+  outline,
+  rect,
+  set,
+  type Grid,
+} from "./pixel";
+
+export type StaffId = "owner" | "boy" | "girl";
+export const STAFF_IDS: StaffId[] = ["owner", "boy", "girl"];
+
+type Look = {
+  skin: string;
+  hair: string;
+  shirt: string;
+  shirtDark: string;
+  pants: string;
+  long?: boolean;
+  glasses?: boolean;
+  cap?: string;
+};
+
+const LOOKS: Record<StaffId, Look> = {
+  owner: {
+    skin: "s",
+    hair: "H",
+    shirt: "w",
+    shirtDark: "g",
+    pants: "G",
+    glasses: true,
+  },
+  boy: {
+    skin: "d",
+    hair: "h",
+    shirt: "o",
+    shirtDark: "O",
+    pants: "n",
+    cap: "r",
+  },
+  girl: {
+    skin: "s",
+    hair: "h",
+    shirt: "t",
+    shirtDark: "T",
+    pants: "n",
+    long: true,
+  },
+};
+
+const FW = 16;
+const FH = 28;
+
+function frame(look: Look, f: 0 | 1 | 2): Grid {
+  const g = createGrid(FW, FH);
+  const back = f > 0;
+  // Legs (two walk poses: apart, together) and shoes.
+  const legs =
+    f === 1
+      ? [
+          [4, 6],
+          [9, 11],
+        ]
+      : [
+          [5, 7],
+          [8, 10],
+        ];
+  for (const [x0, x1] of legs) {
+    rect(g, x0, 20, x1, 24, look.pants);
+    rect(g, x0, 25, x1, 26, "k");
+  }
+  if (f === 2) {
+    rect(g, 5, 20, 7, 23, look.pants);
+    rect(g, 5, 24, 7, 25, "k");
+  }
+  // Body and arms.
+  rect(g, 4, 11, 11, 20, look.shirt);
+  rect(g, 4, 19, 11, 20, look.shirtDark);
+  rect(g, 3, 12, 3, 18, look.shirt);
+  rect(g, 12, 12, 12, 18, look.shirt);
+  set(g, 3, 19, look.skin);
+  set(g, 12, 19, look.skin);
+  // Head.
+  rect(g, 7, 9, 8, 10, look.skin);
+  ellipse(g, 7.5, 5.5, 4, 4.5, look.skin);
+  rect(g, 4, 1, 11, 3, look.hair);
+  if (back) {
+    // From behind: all hair.
+    ellipse(g, 7.5, 5, 4, 4.3, look.hair);
+    if (look.long) rect(g, 4, 6, 11, 12, look.hair);
+  } else {
+    set(g, 3, 4, look.hair);
+    set(g, 12, 4, look.hair);
+    if (look.long) {
+      rect(g, 3, 4, 3, 11, look.hair);
+      rect(g, 12, 4, 12, 11, look.hair);
+    }
+    set(g, 6, 6, "k");
+    set(g, 9, 6, "k");
+    set(g, 7, 8, "p");
+    set(g, 8, 8, "p");
+    if (look.glasses) {
+      rect(g, 5, 5, 7, 5, "k");
+      rect(g, 8, 5, 10, 5, "k");
+    }
+    // Shop name tag on the chest.
+    rect(g, 9, 13, 10, 14, "y");
+  }
+  if (look.cap) {
+    rect(g, 4, 0, 11, 2, look.cap);
+    if (!back) rect(g, 3, 3, 12, 3, look.cap);
+  }
+  outline(g);
+  return g;
+}
+
+/** A 3-frame sheet (48×28) for one person. */
+export const staffSheet = cached((id: StaffId) => {
+  const sheet = createGrid(FW * 3, FH);
+  ([0, 1, 2] as const).forEach((f) => {
+    const g = frame(LOOKS[id], f);
+    for (let y = 0; y < FH; y++)
+      for (let x = 0; x < FW; x++)
+        sheet.px[y * sheet.w + f * FW + x] = g.px[y * FW + x];
+  });
+  return sheet;
+});
+
+export const STAFF_SIZE = { w: FW, h: FH };

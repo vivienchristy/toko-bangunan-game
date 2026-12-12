@@ -76,6 +76,10 @@ function crinkle(dur: number, { vol = 0.08, delay = 0, freq = 3200 } = {}) {
 }
 
 export const sfx = {
+  /** The folding shop gate rattling open. */
+  gate: () => {
+    for (let i = 0; i < 9; i++) blip(110 + (i % 3) * 18, 0.05, { type: "sawtooth", vol: 0.035, delay: i * 0.075 });
+  },
   /** Something small drops into the kresek. */
   kresek: () => {
     crinkle(0.09, { vol: 0.12 });
