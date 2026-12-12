@@ -69,7 +69,13 @@ export type Basket = Record<string, number>;
 
 export type LineResult =
   | { kind: "correct"; itemId: string; qty: number; points: number }
-  | { kind: "wrong-qty"; itemId: string; qty: number; wanted: number; points: number }
+  | {
+      kind: "wrong-qty";
+      itemId: string;
+      qty: number;
+      wanted: number;
+      points: number;
+    }
   | { kind: "missing"; slot: Slot; points: number }
   | { kind: "extra"; itemId: string; qty: number; points: number }
   | { kind: "forgotten-bonus"; itemId: string; points: number };
@@ -77,6 +83,8 @@ export type LineResult =
 export type ScoreResult = {
   lines: LineResult[];
   hintPenalty: number;
+  /** Points lost for each bag the customer handed back. */
+  retryPenalty?: number;
   timeBonus: number;
   total: number;
   /** Highest total possible without forgotten-item bonuses. */

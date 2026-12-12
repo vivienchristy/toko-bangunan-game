@@ -23,11 +23,12 @@ import { icon } from "../art/tiles";
 import { walkerLegs, WALKER } from "../art/walker";
 import { sfx } from "../audio/sfx";
 import { CATEGORIES } from "../game/labels";
-import { expressionOf } from "../game/mood";
-import { isWaiting, type Customer } from "../game/state";
+import { expressionOf, LOW_PATIENCE } from "../game/mood";
+import { isWaiting, patienceLeft, type Customer } from "../game/state";
 import type { CategoryId, Reaction } from "../game/types";
 import { useSize } from "../hooks/useWidth";
 import { CustomerSlot } from "./CustomerSlot";
+import { MapBubble } from "./MapBubble";
 import { keeperClass, type Keeper } from "./keeper";
 
 type Props = {
@@ -46,6 +47,7 @@ type Props = {
   onKeeperAt: (p: Pt) => void;
   /** A customer's money has landed in the till (the score counts up then). */
   onPaidIn: (amount: number) => void;
+  onHint: () => void;
 };
 
 const titleOf = (id: CategoryId) => CATEGORIES.find((c) => c.id === id)!.title;
@@ -234,6 +236,7 @@ export function ShopMap({
   onSize,
   onKeeperAt,
   onPaidIn,
+  onHint,
 }: Props) {
   const viewRef = useRef<HTMLDivElement>(null);
   const view = useSize(viewRef);
@@ -309,6 +312,27 @@ export function ShopMap({
   const legs = { duration: keeper.segMs / 1000, ease: "linear" as const };
   const { props } = layout;
 
+  // The served customer's request pops up over their head, and pops again
+  // each time the shopkeeper walks up to the counter.
+  const active = counter.find((c) => c.uid === activeUid && isWaiting(c));
+  const activeSlot = counter.findIndex((c) => c.uid === active?.uid);
+  const slotX = (i: number) =>
+    layout.queue.x + ((i + 0.5) * layout.queue.w) / slots;
+  const atCounter = keeper.at === "kasir" && !keeper.moving;
+  const [visits, setVisits] = useState(0);
+  useEffect(() => {
+    if (atCounter) setVisits((n) => n + 1);
+  }, [atCounter]);
+  /** What the shopkeeper is close to (or heading for): it gets a marker. */
+  const near = keeper.at;
+  // Standing in front of the counter would hide the customers: show the shopkeeper see-through there.
+  const e = props.etalase;
+  const overCustomers =
+    keeper.pos.x > e.x - 4 &&
+    keeper.pos.x < e.x + e.w + 4 &&
+    keeper.pos.y > e.y &&
+    keeper.pos.y < e.y + e.h + 30;
+
   return (
     <div className="map-view" ref={viewRef}>
       {art > 0 && (
@@ -366,7 +390,7 @@ export function ShopMap({
             return (
               <button
                 key={id}
-                className={`map-prop map-zone prop-${id} ${keeper.at === zone && !keeper.moving ? "here" : ""}`}
+                className={`map-prop map-zone prop-${id} ${near === zone ? "near" : ""} ${near === zone && !keeper.moving ? "here" : ""}`}
                 style={style}
                 onClick={() => onZone(zone)}
                 aria-label={
@@ -381,6 +405,10 @@ export function ShopMap({
                     {titleOf(zone as CategoryId)}
                   </span>
                 )}
+                {/* "You can use this": shown when near it, or when the mouse is over it. */}
+                <span className="zone-arrow" aria-hidden>
+                  ▼
+                </span>
               </button>
             );
           })}
@@ -421,9 +449,39 @@ export function ShopMap({
             />
           ))}
 
+          {/* Other customers: "…" while they wait, a red "!" when they're running out of patience. */}
+          {counter.map((c, i) => {
+            if (!isWaiting(c) || c.uid === active?.uid) return null;
+            const hurry = patienceLeft(c, clock) < LOW_PATIENCE;
+            return (
+              <span
+                key={c.uid}
+                className={`wait-bubble hud-font ${hurry ? "hurry" : ""}`}
+                style={{
+                  left: px(slotX(i) + 6),
+                  top: px(layout.queue.feetY - 24),
+                }}
+                aria-hidden
+              >
+                {hurry ? "!" : "…"}
+              </span>
+            );
+          })}
+
+          {active && (
+            <MapBubble
+              customer={active}
+              x={px(slotX(activeSlot))}
+              y={px(layout.queue.feetY - 37)}
+              stageW={px(size.w)}
+              popKey={`${active.uid}:${visits}:${active.complaint?.at ?? 0}`}
+              onHint={onHint}
+            />
+          )}
+
           {/* The shopkeeper (you). */}
           <motion.div
-            className="keeper"
+            className={`keeper ${overCustomers ? "see-through" : ""}`}
             style={{
               width: px(STAFF_SIZE.w),
               height: px(STAFF_SIZE.h),

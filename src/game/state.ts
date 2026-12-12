@@ -12,6 +12,7 @@
  * This is the "game loop": time passes in small steps, and every step
  * updates the world by the same rules.
  */
+import { complaintFor, problemsIn } from "./complaint";
 import itemsData from "../data/items.json";
 import scenariosData from "../data/scenarios.json";
 import { AVATAR_IDS, type AvatarId } from "../art/customers";
@@ -41,6 +42,9 @@ export type Customer = {
   patienceMs: number;
   basket: Basket;
   usedHint: boolean;
+  /** How many times they handed the bag back, and what they said the last time. */
+  wrongTries?: number;
+  complaint?: { text: string; at: number };
   /** Set once the customer is done: served (with a result) or walked out (result null). */
   doneAt?: number;
   result?: ScoreResult | null;
@@ -119,6 +123,9 @@ export const timeLeft = (s: GameState) => Math.max(0, s.config.lengthMs - s.cloc
 export const dayScore = (s: GameState) => s.log.reduce((sum, e) => sum + (e.result?.total ?? 0), 0);
 export const activeCustomer = (s: GameState) => s.counter.find((c) => c.uid === s.activeUid && isWaiting(c));
 /** 1 = full patience, 0 = about to walk out. */
+/** Patience a customer loses each time they have to hand the bag back. */
+export const WRONG_PATIENCE_MS = 8000;
+
 export const patienceLeft = (c: Customer, clock: number) =>
   Math.max(0, Math.min(1, 1 - (clock - c.arrivedAt) / c.patienceMs));
 
@@ -180,7 +187,13 @@ function step(s: GameState, dt: number): GameState {
   // Done customers leave the counter once they've had a moment to react.
   counter = counter.filter((c) => isWaiting(c) || clock - c.doneAt! < REACT_MS);
 
-  let next: GameState = { ...s, clock, log, counter, activeUid: nextActive(counter, s.activeUid) };
+  let next: GameState = {
+    ...s,
+    clock,
+    log,
+    counter,
+    activeUid: nextActive(counter, s.activeUid),
+  };
 
   // Arrivals: while the shop takes customers and there is room. Someone comes when
   // their time is due, or right away if nobody is left waiting: the counter is never idle.
@@ -234,7 +247,10 @@ export function reducer(state: GameState, action: Action): GameState {
     case "ADD":
       return updateActive(state, (c) => ({
         ...c,
-        basket: { ...c.basket, [action.itemId]: (c.basket[action.itemId] ?? 0) + 1 },
+        basket: {
+          ...c.basket,
+          [action.itemId]: (c.basket[action.itemId] ?? 0) + 1,
+        },
       }));
 
     case "REMOVE":
@@ -255,7 +271,18 @@ export function reducer(state: GameState, action: Action): GameState {
       const result = scoreOrder(c.order, c.basket, {
         seconds: (state.clock - c.arrivedAt) / 1000,
         usedHint: c.usedHint,
+        wrongTries: c.wrongTries ?? 0,
       });
+      // Not right: they hand the bag back, say what's wrong, and wait (a bit less patiently).
+      if (problemsIn(result).length > 0) {
+        const tries = (c.wrongTries ?? 0) + 1;
+        return updateActive(state, (x) => ({
+          ...x,
+          wrongTries: tries,
+          complaint: { text: complaintFor(result, tries), at: state.clock },
+          patienceMs: x.patienceMs - WRONG_PATIENCE_MS,
+        }));
+      }
       const counter = state.counter.map((x) => (x.uid === c.uid ? { ...x, doneAt: state.clock, result } : x));
       return {
         ...state,

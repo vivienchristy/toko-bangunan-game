@@ -2139,3 +2139,77 @@ p.done-tag {
 .sound-row input:disabled { opacity: 0.4; cursor: default; }
 .sound-panel .px-btn { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; }
 .pause-card .sound-panel { margin-top: 6px; padding-top: 10px; border-top: 2px dashed var(--grey); }
+
+/* ---------- Desktop map: the dialog over the customer, and "you can use this" markers ---------- */
+.map-bubble-anchor {
+  position: absolute;
+  z-index: 1000;
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+.bubble.map-bubble {
+  position: relative;
+  inset: auto;
+  margin-bottom: 14px;
+  pointer-events: auto;
+  font-size: 14px;
+  transform-origin: var(--tail) 100%;
+}
+.bubble.map-bubble::before,
+.bubble.map-bubble::after {
+  top: auto;
+  left: var(--tail);
+  translate: -50% 0;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.bubble.map-bubble::before { bottom: -14px; width: 18px; height: 14px; }
+.bubble.map-bubble::after { bottom: -8px; width: 12px; height: 9px; }
+
+.wait-bubble {
+  position: absolute;
+  z-index: 900;
+  translate: 0 -100%;
+  min-width: 20px;
+  padding: 1px 5px 3px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: var(--px-border);
+  pointer-events: none;
+}
+.wait-bubble.hurry { color: #fff; background: var(--red); animation: hurry-shake 0.5s steps(2, end) infinite; }
+@keyframes hurry-shake { 50% { translate: 2px -100%; } }
+
+.zone-arrow {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--art) * -9);
+  translate: -50% 0;
+  display: none;
+  font-size: clamp(12px, calc(var(--art) * 3.5), 20px);
+  color: #ffd84a;
+  text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink);
+  animation: arrow-bob 0.6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.prop-etalase .zone-arrow { top: calc(var(--art) * 2); left: calc(var(--art) * -4); }
+.map-zone.near .zone-arrow,
+.map-zone:hover .zone-arrow { display: block; }
+@keyframes arrow-bob { to { translate: -50% 4px; } }
+.map-zone.near img { filter: drop-shadow(0 0 2px #ffd84a) drop-shadow(0 0 2px #ffd84a); }
+.keeper.see-through { opacity: 0.55; }
+.store.paused .zone-arrow, .store.paused .wait-bubble { animation-play-state: paused; }
+
+/* A customer handing a wrong bag back: what's wrong, then what they asked for. */
+.bubble .complaint {
+  color: #8a1d14;
+  background: #ffe9e4;
+  padding: 4px 6px;
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.bubble .asked {
+  font-size: 12px;
+  color: var(--grey-dark);
+}

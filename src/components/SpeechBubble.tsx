@@ -23,7 +23,7 @@ export function SpeechBubble({ customer, slot, slots, closed, onHint }: Props) {
       <AnimatePresence mode="wait" initial={false}>
         {customer ? (
           <motion.div
-            key={customer.uid}
+            key={`${customer.uid}:${customer.complaint?.at ?? 0}`}
             className="bubble"
             style={{ ["--tail" as string]: tail }}
             initial={{ opacity: 0, y: -6 }}
@@ -31,8 +31,17 @@ export function SpeechBubble({ customer, slot, slots, closed, onHint }: Props) {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: DUR.tap, ease: EASE.snap }}
           >
-            <span className="bubble-name hud-font">{customer.order.customer}</span>
-            <p>“{customer.order.request}”</p>
+            <span className="bubble-name hud-font">
+              {customer.order.customer}
+            </span>
+            {customer.complaint ? (
+              <>
+                <p className="complaint">“{customer.complaint.text}”</p>
+                <p className="asked">Tadi minta: “{customer.order.request}”</p>
+              </>
+            ) : (
+              <p>“{customer.order.request}”</p>
+            )}
             {customer.usedHint ? (
               <p className="plain">“{customer.order.plainRequest}”</p>
             ) : (
@@ -50,7 +59,9 @@ export function SpeechBubble({ customer, slot, slots, closed, onHint }: Props) {
             exit={{ opacity: 0 }}
             transition={{ duration: DUR.tap }}
           >
-            {closed ? "Toko sudah tutup. Sebentar lagi beres!" : "Menunggu pelanggan datang..."}
+            {closed
+              ? "Toko sudah tutup. Sebentar lagi beres!"
+              : "Menunggu pelanggan datang..."}
           </motion.p>
         )}
       </AnimatePresence>

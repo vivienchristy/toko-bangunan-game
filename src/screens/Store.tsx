@@ -40,7 +40,14 @@ import { DUR, EASE } from "../motion/tokens";
 type Point = { x: number; y: number };
 type Flight = { key: number; itemId: string; from: Point; to: Point };
 /** A tied kresek travelling from the till to the customer who bought it. */
-type Handoff = { key: number; level: 0 | 1 | 2 | 3; from: Point; to: Point };
+type Handoff = {
+  key: number;
+  level: 0 | 1 | 2 | 3;
+  from: Point;
+  to: Point;
+  /** Seconds before it sets off (a bag handed back waits for the first to land). */
+  delay?: number;
+};
 
 /** How often the game loop runs. 10 times a second is smooth enough for bars and clocks. */
 const TICK_MS = 100;
@@ -444,6 +451,30 @@ export function Store({ state, dispatch, onRestart }: Props) {
     dispatch({ type: "SUBMIT" });
   };
 
+  // A wrong bag: the customer frowns, grumbles and hands it back across the counter.
+  const complainedAt = active?.complaint?.at;
+  useEffect(() => {
+    if (complainedAt === undefined) return;
+    const back = DUR.fly * 1.4;
+    const t = setTimeout(sfx.annoyed, back * 1000);
+    const slot = document.querySelector(".customer-slot.active");
+    const level = active ? bagLevel(active.basket) : 0;
+    if (slot && bagRef.current)
+      setHandoffs((h) => [
+        ...h,
+        {
+          key: flightKey++,
+          level,
+          from: center(slot),
+          to: center(bagRef.current!),
+          delay: back,
+        },
+      ]);
+    return () => clearTimeout(t);
+    // Only a new complaint should send the bag back, not other changes to the customer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [complainedAt]);
+
   /** Hand over: walk back to the till first if we're at a rack. */
   const serve = () => {
     if (locked) return;
@@ -539,13 +570,16 @@ export function Store({ state, dispatch, onRestart }: Props) {
             {...sceneProps}
             paused={state.paused}
             onSize={setMapSize}
+            onHint={() => {
+              sfx.hint();
+              dispatch({ type: "HINT" });
+            }}
             onPaidIn={(n) => setPaidIn((p) => p + n)}
             onKeeperAt={(p) => {
               if (!steer.current.raf) livePos.current = p;
             }}
           />
           <div className="desk-side">
-            {bubble}
             {work}
             {basket}
           </div>
@@ -624,7 +658,11 @@ export function Store({ state, dispatch, onRestart }: Props) {
             rotate: [0, -8, 6],
             opacity: [1, 1, 0],
           }}
-          transition={{ duration: DUR.fly * 1.4, ease: EASE.organic }}
+          transition={{
+            duration: DUR.fly * 1.4,
+            ease: EASE.organic,
+            delay: h.delay ?? 0,
+          }}
           onAnimationComplete={() =>
             setHandoffs((all) => all.filter((x) => x.key !== h.key))
           }

@@ -6,6 +6,8 @@ export const POINTS = {
   extraItem: -3,
   forgottenBonus: 5,
   hintPenalty: 5,
+  /** Each time the customer had to send the bag back. */
+  retryPenalty: 5,
   timeBonusMax: 10,
 } as const;
 
@@ -23,7 +25,7 @@ export function timeBonus(seconds: number): number {
 export function scoreOrder(
   scenario: Scenario,
   basket: Basket,
-  opts: { seconds: number; usedHint: boolean },
+  opts: { seconds: number; usedHint: boolean; wrongTries?: number },
 ): ScoreResult {
   const remaining: Basket = { ...basket };
   const lines: LineResult[] = [];
@@ -57,7 +59,11 @@ export function scoreOrder(
     if (scenario.forgotten.includes(itemId)) {
       // A reminder only counts when the order itself is there; otherwise it's neutral, not a bonus.
       if (!anyMissing) {
-        lines.push({ kind: "forgotten-bonus", itemId, points: POINTS.forgottenBonus });
+        lines.push({
+          kind: "forgotten-bonus",
+          itemId,
+          points: POINTS.forgottenBonus,
+        });
       }
     } else {
       lines.push({ kind: "extra", itemId, qty, points: POINTS.extraItem });
@@ -65,19 +71,23 @@ export function scoreOrder(
   }
 
   const hintPenalty = opts.usedHint ? POINTS.hintPenalty : 0;
+  const wrongTries = opts.wrongTries ?? 0;
+  const retryPenalty = wrongTries * POINTS.retryPenalty;
   // No time bonus for an order that is missing something: speed shouldn't reward guessing.
   const tBonus = anyMissing ? 0 : timeBonus(opts.seconds);
   const linePoints = lines.reduce((sum, l) => sum + l.points, 0);
-  const total = Math.max(0, linePoints + tBonus - hintPenalty);
+  const total = Math.max(0, linePoints + tBonus - hintPenalty - retryPenalty);
   const max = scenario.slots.length * POINTS.slotCorrect + POINTS.timeBonusMax;
 
   return {
     lines,
     hintPenalty,
+    retryPenalty,
     timeBonus: tBonus,
     total,
     max,
-    reaction: reactionFor(total / max, anyMissing),
+    // Someone who had to send the bag back is relieved at best, not delighted.
+    reaction: reactionFor(total / max, anyMissing || wrongTries > 0),
   };
 }
 
